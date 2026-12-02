@@ -71,18 +71,18 @@ const BTN_RESTART = { x: W / 2 - 150, y: 1560, w: 300, h: 96 };
 const BTN_AGAIN = { x: W / 2 - 120, y: 1608, w: 240, h: 72 };
 /* F-01 静音按钮：右下角 64×64，避开「重开」与底部提示 y=1562 */
 const BTN_MUTE = { x: 990, y: 1616, w: 64, h: 64 };
-const BTN_HOME_DAILY = { x: 40, y: 900, w: 480, h: 340 };      /* 金卡 · 每日高峰（Mode A） */
-const BTN_HOME_LEVELS = { x: 560, y: 900, w: 480, h: 340 };    /* 青蓝卡 · 关卡挑战（Mode B） */
-const BTN_HOME_MUTE = { x: 936, y: 1520, w: 96, h: 96 };       /* 主界面静音圆钮 */
-const BTN_HOME_BAG = { x: 700, y: 1520, w: 96, h: 96 };        /* R9d：主界面背包圆钮（星星 692 之后、静音 936 之前） */
+const BTN_HOME_DAILY = { x: 40, y: 760, w: 1000, h: 280 };     /* 32 P6：金卡 · 每日高峰（通栏 280000） */
+const BTN_HOME_LEVELS = { x: 40, y: 1070, w: 1000, h: 250 };   /* 32 P6：青卡 · 关卡挑战（通栏 250000） */
+const BTN_HOME_MUTE = { x: 936, y: 1596, w: 96, h: 96 };       /* 32 §6.1：静音圆钮（右 48） */
+const BTN_HOME_BAG = { x: 696, y: 1596, w: 96, h: 96 };        /* 32 §6.1：背包圆钮（星星 672 之后 24） */
 const BAG_CARD = { x: 90, y: 480, w: 900, h: 900 };            /* 背包面板卡片 */
 const BAG_BTN = { x: 150, y: 880, w: 780, h: 92, gap: 18 };    /* 签到 / 广告 / 关闭 三枚同尺寸按钮 */
 /* R10：局前装备（18 §4.3 + §6.1）—— 主界面两槽，点击换装；局内道具条读 S.equip */
 const EQUIP_KEY = 'xiaochu.equip';
-const EQUIP_SLOT = { x0: 348, y: 1360, w: 176, h: 140, gap: 32 };
+const EQUIP_SLOT = { x0: 348, y: 1416, w: 176, h: 140, gap: 32 };  /* 32 P2：y 1360→1416 */
 const EQUIP_CARD = { x: 90, y: 430, w: 900, h: 980 };
 const EQUIP_ROW = { x: 150, y: 660, w: 780, h: 96, gap: 18 };
-const BTN_HOME_VIBE = { x: 820, y: 1520, w: 96, h: 96 };        /* R10-D34：主界面震动开关（背包 700 / 静音 936 之间） */
+const BTN_HOME_VIBE = { x: 816, y: 1596, w: 96, h: 96 };       /* 32 §6.1：震动开关（背包 792 之后 24） */
 /* v0.98.14（34 §5/§6）：备餐台改「混装池」——单一数组，不分类型，满则丢垃圾桶 */
 const INV_MAX = 12;                                            /* 旧口径：仅保留给旧探针数值引用 */
 
@@ -234,7 +234,7 @@ const PRESS_LONG = 0.6; /* A5：体力反馈开关，静音钮左侧 */
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 let viewScale = 1;
-const VER = 'v0.98.26'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
+const VER = 'v0.98.29'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
 const AUTO = new URLSearchParams(location.search).get('auto') === '1';
 
 /* ---------------- V0.95 Mode B：输入路由与关卡配置（骨架） ---------------- */
@@ -459,7 +459,7 @@ const LEVELS = [
   { no: 12, name: '铁链仓', moves: 16, orders: 6, hot: 34, hotFirst: 38, t3: 51, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9,
     layers: { cells: { chain: [[1, 2], [3, 4], [5, 2]] } } },
   { no: 13, name: '单行街', moves: 15, orders: 7, hot: 32, hotFirst: 36, t3: 58, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9,
-    layers: { route: { oneway: 'rightdown' } } },
+    layers: { route: { oneway: { path: [[4, 1], [5, 1], [6, 1], [6, 2], [6, 3], [6, 4]] } } } },
   { no: 14, name: '传送站', moves: 15, orders: 7, hot: 32, hotFirst: 36, t3: 54, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9,
     layers: { route: { portal: [[0, 0, 6, 6]] } } },
   { no: 15, name: '停电夜', moves: 16, orders: 8, hot: 35, hotFirst: 39, t3: 62, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 10,
@@ -620,7 +620,7 @@ const LY = {
   cell: {},          /* key -> { tag:'freeze'|'chain', hp } */
   fixed: {},         /* key -> true：破冰前 / 未解链，不参与塌陷 */
   hasFixed: false,
-  oneway: null,      /* 'rightdown' */
+  oneway: null,      /* v0.98.27：{ path: [[r,c],...] }（24 §3.5 局部路径；旧字符串形态已废弃） */
   portals: [],       /* [[r1,c1,r2,c2]] */
   sel: -1,           /* 传送门已选中的格 key；-1 = 未选 */
   ev: null,          /* { kind:'blackout'|'rain', at, dur, cells, left, fired, next, black:{}, cloud:{}, batch } */
@@ -2211,7 +2211,7 @@ async function trySwap(r1, c1, r2, c2) {
   S.busy = true;
   swapCells(r1, c1, r2, c2);
   S.drag = null;
-  if (LY.on && LY.oneway === 'rightdown') lyPushFx('onewayOk', [[r1, c1], [r2, c2]], 120);
+  if (LY.on && LY.oneway && Array.isArray(LY.oneway.path)) lyPushFx('onewayOk', [[r1, c1], [r2, c2]], 120);
   /* R6：特殊块参与的交换一律视为有效（§3.2）；彩虹/火箭/炸弹被拖动即可触发 */
   const spSwap = S.sp[r2][c2] !== SP.NONE || S.sp[r1][c1] !== SP.NONE;
   if (findMatches().length === 0 && !spSwap) {
@@ -2836,11 +2836,14 @@ function newLevelOrder() {
   const lv = S.levelCfg || levelCfg(S.level);
   const first = S.levelSpawned === 1; /* 调用方先 ++ 再建单：首单 = 1 */
   if (first) {
-    const fpool = [0, 1];
+    /* v0.98.29 Bug1：首单不再写死「汉堡+奶茶」，从本关可用类型随机取 2 种（need 仍 2） */
+    const fpool = [];
+    for (let t = 0; t < clamp(lv.types, 1, TYPES); t++) fpool.push(t);
     for (let i = fpool.length - 1; i > 0; i--) {
       const j = randInt(i + 1);
       const t = fpool[i]; fpool[i] = fpool[j]; fpool[j] = t;
     }
+    fpool.length = Math.min(2, fpool.length);   /* 先洗全池再取前 2 种（types=1 时退化为 1 种） */
     const fitems = fpool.map(function (t) { return { type: t, need: 2, got: 0 }; });
     return orderRecord(fitems, lv.hotFirst);
   }
@@ -2993,16 +2996,24 @@ function tickOrders(dt) {
     /* Mode B：3 槽并行 + 有限订单池。开槽错峰 LEVEL_STAGGER [0,4,8]；
      * 送达补位 3s、凉单补位 5s（checkOrders / 凉单分支写 nextAt，复用 REFILL_DONE/REFILL_FAIL）；
      * 派满 N 单不再派（无终场停派）。 */
+    const activeAtStart = S.orders.filter(function (o) {
+      return o && !o.done && !o.failed && !o.refused;
+    }).length;
+    let spawnedAny = false;
     for (let i = 0; i < S.orders.length; i++) {
       if (S.orders[i]) continue;
       if (S.levelSpawned >= S.levelCfg.orders) continue;
       if (S.elapsed < S.nextAt[i]) continue;
-      if (S.elapsed < S.lastSpawn + SPAWN_GAP) continue;
+      /* v0.98.29 Bug2：与 Mode A 同口径 —— 场上在途单为 0 时本 tick 无条件补 1 单 */
+      if (!(activeAtStart === 0 && !spawnedAny)) {
+        if (S.elapsed < S.lastSpawn + SPAWN_GAP) continue;
+      }
       S.levelSpawned++; /* 先 ++ 再建单：newLevelOrder 用 ===1 判教学首单 */
       S.orders[i] = newOrder();
       S.orders[i].bornAt = S.elapsed;                 /* C18：入场动画起点 */
       S.orders[i].readyAt = S.elapsed + ENTER_GUARD;  /* C28：0.3s 内不参与送达判定 */
       S.lastSpawn = S.elapsed;
+      spawnedAny = true;
     }
   } else {
     /* R17-A：本帧开始前场上在途数（0 = 三槽全空，本帧不限 3s 间隔） */
@@ -4131,7 +4142,14 @@ function lyInstall(layers) {
   }
   LY.hasFixed = Object.keys(LY.fixed).length > 0;
   if (layers.route) {
-    if (layers.route.oneway) LY.oneway = layers.route.oneway;
+    if (layers.route.oneway) {
+      const ow = layers.route.oneway;
+      if (!ow || typeof ow !== 'object' || !Array.isArray(ow.path)) {
+        throw new Error('ONEWAY_PATH: route.oneway 必须是 { path: [[r,c],...] }（旧形态已废弃）');
+      }
+      validOnewayPath(ow.path);
+      LY.oneway = { path: ow.path.map(function (p) { return [p[0], p[1]]; }) };
+    }
     const pt = layers.route.portal || layers.route.portals;
     if (Array.isArray(pt)) LY.portals = pt.slice();
   }
@@ -4152,6 +4170,37 @@ function lyRecalcFixed() {
 }
 
 /* 停电格：当前批次内 → 不可交换 */
+/* v0.98.27（24 §3.5）：单行道路径校验 —— 长度>=3、四连通、不重复。非法抛错，不降级。 */
+function validOnewayPath(path) {
+  if (!Array.isArray(path) || path.length < 3) throw new Error('ONEWAY_PATH: 路径至少要 3 格');
+  const seen = {};
+  for (let i = 0; i < path.length; i++) {
+    const c = path[i];
+    if (!Array.isArray(c) || c.length !== 2 ||
+        !Number.isInteger(c[0]) || !Number.isInteger(c[1])) {
+      throw new Error('ONEWAY_PATH: 第 ' + i + ' 格不是 [r,c] 整数对');
+    }
+    if (c[0] < 0 || c[0] >= ROWS || c[1] < 0 || c[1] >= COLS) {
+      throw new Error('ONEWAY_PATH: 第 ' + i + ' 格越界 (' + c[0] + ',' + c[1] + ')');
+    }
+    const k = c[0] + ',' + c[1];
+    if (seen[k]) throw new Error('ONEWAY_PATH: 第 ' + i + ' 格重复 (' + k + ')');
+    seen[k] = 1;
+    if (i > 0) {
+      const d = Math.abs(c[0] - path[i - 1][0]) + Math.abs(c[1] - path[i - 1][1]);
+      if (d !== 1) throw new Error('ONEWAY_PATH: 第 ' + i + ' 格与前一格不四连通');
+    }
+  }
+  return true;
+}
+
+/* 路径内索引（不在路径返回 -1） */
+function lyPathIndex(r, c) {
+  const p = LY.oneway && LY.oneway.path;
+  if (!Array.isArray(p)) return -1;
+  for (let i = 0; i < p.length; i++) if (p[i][0] === r && p[i][1] === c) return i;
+  return -1;
+}
 function lyIsBlack(r, c) {
   return !!(LY.ev && LY.ev.kind === 'blackout' && LY.ev.left > 0 && LY.ev.black[keyOf(r, c)]);
 }
@@ -4184,9 +4233,19 @@ function lySwapGate(r1, c1, r2, c2) {
     const at = ky1 && ky1.tag === 'chain' ? [r1, c1] : [r2, c2];
     return { ok: false, reason: 'chain', at: at };
   }
-  if (LY.oneway === 'rightdown') {
-    const okDir = (c2 === c1 && r2 > r1) || (r2 === r1 && c2 > c1);
-    if (!okDir) { LY.stat.blockOneway++; return { ok: false, reason: 'oneway' }; }
+  if (LY.oneway && Array.isArray(LY.oneway.path)) {
+    const op = LY.oneway.path, last = op.length - 1;
+    const i1 = lyPathIndex(r1, c1), i2 = lyPathIndex(r2, c2);
+    let ok = true;
+    if (i1 >= 0 && i2 >= 0) {
+      ok = (i2 === i1 + 1);
+    } else if (i1 >= 0) {
+      /* v0.98.28：两端（入口 P[0] / 出口 P[last]）都双向；中间格仍禁出路径 */
+      ok = (i1 === 0 || i1 === last);
+    } else if (i2 >= 0) {
+      ok = (i2 === 0 || i2 === last);
+    }
+    if (!ok) return { ok: false, reason: 'oneway' };
   }
   return { ok: true };
 }
@@ -4195,11 +4254,13 @@ function lySwapGate(r1, c1, r2, c2) {
 function lyBlockFx(reason, r, c) {
   if (reason === 'oneway') {
     LY.stat.blockOneway++;
-    lyPushFx('onewayBlock', [[r, c]], 260);
+    const op = (LY.oneway && LY.oneway.path) ? LY.oneway.path : [[r, c]];
+    lyPushFx('onewayBlock', op.map(function (p) { return [p[0], p[1]]; }), 200);
+    lyPushFx('cellRed', [[r, c]], 80);
     S.shake = Math.max(S.shake, 6);
     sfx('invalid');
     vibe('light');
-    if (LY.stat.blockOneway <= 3) lyFloat('只能往右下走', r, c, '#FF6B6B');
+    if (LY.stat.blockOneway <= 3) lyFloat('跟着箭头走', r, c, '#FF6B6B');
   } else if (reason === 'blackout') {
     LY.stat.blockBlack++;
     lyPushFx('blackBlock', [[r, c]], 240);
@@ -4871,89 +4932,98 @@ function drawLayerRain(r, c, x, y) {
   });
 }
 
-/* D5 钩子：单行道（棋盘级）—— 四边流动箭头带 + 右下角箭头 */
+/* D5 钩子：单行道（局部路径，v0.98.27 / 24 §3.5）
+ * 只画路径格：折线 2px 金 + 每格箭头指向下一格 + 拐角金圆点 + 末格出口符号。非路径格不画。 */
 function drawLayerOneway() {
-  if (!LY.on || LY.oneway !== 'rightdown') return;
-  const flow = (LY.t / 480) % 1;
+  const op = LY.oneway && LY.oneway.path;
+  if (!LY.on || !Array.isArray(op)) return;
+  const cx = [], cy = [];
+  for (let i = 0; i < op.length; i++) {
+    cx.push(lyTileX(op[i][1]) + CELL / 2);
+    cy.push(lyTileY(op[i][0]) + CELL / 2);
+  }
   ctx.save();
-  ctx.globalAlpha = 0.55;
-  ctx.strokeStyle = '#FFD24A';
-  ctx.lineWidth = 6;
-  ctx.setLineDash([22, 18]);
-  ctx.lineDashOffset = -flow * 40;
-  /* 右边（向下流动）与下边（向右流动）：主方向 */
-  ctx.beginPath();
-  ctx.moveTo(BOARD_X + BOARD_W + 6, BOARD_Y + 12);
-  ctx.lineTo(BOARD_X + BOARD_W + 6, BOARD_Y + BOARD_H - 12);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(BOARD_X + 12, BOARD_Y + BOARD_H + 6);
-  ctx.lineTo(BOARD_X + BOARD_W - 12, BOARD_Y + BOARD_H + 6);
-  ctx.stroke();
-  /* 左边/上边静态细虚线（示意"入口不做反方向"） */
-  ctx.globalAlpha = 0.22;
-  ctx.setLineDash([12, 14]);
-  ctx.beginPath();
-  ctx.moveTo(BOARD_X - 6, BOARD_Y + 12);
-  ctx.lineTo(BOARD_X - 6, BOARD_Y + BOARD_H - 12);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(BOARD_X + 12, BOARD_Y - 6);
-  ctx.lineTo(BOARD_X + BOARD_W - 12, BOARD_Y - 6);
-  ctx.stroke();
+  ctx.globalAlpha = 0.8;            /* v0.98.28：线让位给箭头 */
+  ctx.strokeStyle = '#FFC107';
+  ctx.lineWidth = 2;
   ctx.setLineDash([]);
-  /* 右下角常驻箭头 icon（1.2s 呼吸） */
-  /* 位置在棋盘右侧空白带（原 (BOARD_W+30, BOARD_H+30) 会被备餐台盖住） */
-  const bx = BOARD_X + BOARD_W + 30, by = BOARD_Y + BOARD_H - 260;
-  ctx.globalAlpha = 0.55 + 0.25 * Math.sin(LY.t / 1200 * Math.PI * 2);
-  ctx.fillStyle = '#FFD24A';
   ctx.beginPath();
-  ctx.moveTo(bx + 4, by - 12); ctx.lineTo(bx + 20, by + 4); ctx.lineTo(bx + 4, by + 4);
-  ctx.closePath(); ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(bx - 12, by + 4); ctx.lineTo(bx + 4, by + 20); ctx.lineTo(bx - 12, by + 20);
-  ctx.closePath(); ctx.fill();
+  ctx.moveTo(cx[0], cy[0]);
+  for (let i = 1; i < op.length; i++) ctx.lineTo(cx[i], cy[i]);
+  ctx.stroke();
+  for (let i = 0; i < op.length; i++) {
+    const x = cx[i], y = cy[i];
+    if (i === op.length - 1) {
+      ctx.globalAlpha = 0.75;
+      ctx.fillStyle = '#FFD24A';
+      ctx.beginPath();
+      ctx.moveTo(x - 8, y - 5); ctx.lineTo(x - 8, y + 5); ctx.lineTo(x + 1, y);
+      ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 0.55;
+      ctx.strokeStyle = '#FFC107'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x + 3, y - 8); ctx.lineTo(x + 3, y + 8); ctx.stroke();
+      continue;
+    }
+    const ang = Math.atan2(cy[i + 1] - y, cx[i + 1] - x);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    /* v0.98.28：箭头 16×16、#FFD24A、alpha 0.9、1px 深色描边 */
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = '#FFD24A';
+    ctx.strokeStyle = 'rgba(26,18,8,0.85)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(9, 0); ctx.lineTo(-6, -7); ctx.lineTo(-6, 7);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    if (i > 0) {
+      const a1v = Math.atan2(y - cy[i - 1], x - cx[i - 1]);
+      const a2v = Math.atan2(cy[i + 1] - y, cx[i + 1] - x);
+      if (Math.abs(a1v - a2v) > 0.01) {
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = '#FFC107';
+        ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
   ctx.restore();
-  /* 反向拖动：整条边带红脉冲 */
+  /* 反向拖动：整条路径红脉冲 200ms */
   for (let i = 0; i < LY.fx.length; i++) {
     const f = LY.fx[i];
     if (f.kind !== 'onewayBlock') continue;
     const p = Math.min(1, f.t / f.dur);
     ctx.save();
-    ctx.globalAlpha = (1 - p) * 0.7;
+    ctx.globalAlpha = (1 - p) * 0.8;
     ctx.strokeStyle = '#FF6B6B';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(BOARD_X + 2, BOARD_Y + 2, BOARD_W - 4, BOARD_H - 4);
+    ctx.lineWidth = 7;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (let j = 0; j < f.cells.length; j++) {
+      const x2 = lyTileX(f.cells[j][1]) + CELL / 2;
+      const y2 = lyTileY(f.cells[j][0]) + CELL / 2;
+      if (j === 0) ctx.moveTo(x2, y2); else ctx.lineTo(x2, y2);
+    }
+    ctx.stroke();
     ctx.restore();
   }
-  /* 合法交换：两格金色箭头亮 120ms + 拖尾（28 §4.3「合法交换时箭头变亮」） */
+  /* 合法交换：路径内两格金箭头亮 120ms */
   for (let i = 0; i < LY.fx.length; i++) {
     const f = LY.fx[i];
     if (f.kind !== 'onewayOk') continue;
     const p = Math.min(1, f.t / f.dur);
     for (let j = 0; j < f.cells.length; j++) {
-      const cr = f.cells[j][0], cc = f.cells[j][1];
-      const x = lyTileX(cc), y = lyTileY(cr);
-      const cx = x + CELL / 2, cy = y + CELL / 2;
+      const x3 = lyTileX(f.cells[j][1]) + CELL / 2;
+      const y3 = lyTileY(f.cells[j][0]) + CELL / 2;
       ctx.save();
       ctx.globalAlpha = (1 - p) * 0.85;
       ctx.strokeStyle = '#FFD24A';
       ctx.lineWidth = 4;
-      /* 向右下 + 拖尾：箭头从格心滑向 +x/+y */
       const off = p * 26;
       ctx.beginPath();
-      ctx.moveTo(cx - 10 + off, cy - 10 + off);
-      ctx.lineTo(cx + 8 + off, cy + 8 + off);
+      ctx.moveTo(x3 - 10 + off, y3 - 10 + off);
+      ctx.lineTo(x3 + 8 + off, y3 + 8 + off);
       ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx + 8 + off, cy + 8 + off);
-      ctx.lineTo(cx - 1 + off, cy + 8 + off);
-      ctx.moveTo(cx + 8 + off, cy + 8 + off);
-      ctx.lineTo(cx + 8 + off, cy - 1 + off);
-      ctx.stroke();
-      ctx.globalAlpha = (1 - p) * 0.30;
-      ctx.fillStyle = '#FFD24A';
-      ctx.beginPath(); ctx.arc(cx - 14 + off * 0.5, cy - 14 + off * 0.5, 5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
   }
@@ -6003,9 +6073,9 @@ const NIGHT = (function () {
 
 /* 竖向招牌：主界面 §3.1-B7 / 选关 §4.1-L1b（坐标不同，字色 36px @30%） */
 const SIGNS_HOME = [
-  { x: 96, y: 1250, w: 84, h: 240, color: C.orange, text: ['夜', '宵'] },
-  { x: 884, y: 1230, w: 92, h: 260, color: C.boardRim, text: ['外', '卖'] },
-  { x: 300, y: 1272, w: 70, h: 208, color: C.gold, text: [] },
+  { x: 100, y: 1424, w: 68, h: 132, color: C.orange, text: ['夜', '宵'] },
+  { x: 912, y: 1424, w: 68, h: 132, color: C.boardRim, text: ['外', '卖'] },
+  /* 32 P3：金装饰牌已删（70×208、C.gold 无字，与槽 0 重叠 22×120，是「假空槽」元凶） */
 ];
 /* 29 §5-C9：选关页三块装饰竖牌已删（16 关卡片会完整盖住它们，等于白画） */
 const SIGNS_LEVELS = [];
@@ -6181,6 +6251,7 @@ function drawMuteIcon(cx, cy, s, muted) {
 }
 
 /* ---------------- A · 主界面（drawHome 替代旧 drawTitle） ---------------- */
+/* 32 P6–P9：两入口卡改通栏（金 1000×280 / 青 1000×250），图标左 · 文字中 · 圆钮右 */
 function drawHomeCardDaily(b) {
   const g = ctx.createLinearGradient(0, b.y, 0, b.y + b.h);
   g.addColorStop(0, '#FFD24A');
@@ -6193,8 +6264,8 @@ function drawHomeCardDaily(b) {
   fillRR(b.x, b.y, b.w, b.h, 32, g);
   ctx.restore();
   ctx.save();
-  ctx.shadowColor = 'rgba(255,193,7,0.28)';
-  ctx.shadowBlur = 32;
+  ctx.shadowColor = 'rgba(255,193,7,0.22)';
+  ctx.shadowBlur = 24;
   ctx.shadowOffsetY = 0;
   fillRR(b.x, b.y, b.w, b.h, 32, g);
   ctx.restore();
@@ -6202,10 +6273,15 @@ function drawHomeCardDaily(b) {
   strokeRR(b.x, b.y, b.w, b.h, 32, '#FFE7A0', 3);
   strokeRR(b.x + 5, b.y + 5, b.w - 10, b.h - 10, 27, 'rgba(179,106,0,0.30)', 2);
 
-  drawStopwatch(280, 988);
-  txtOut('每日高峰', 280, 1086, 46, '#1A1206', 'center', undefined, 1.5, 'rgba(255,255,255,0.30)');
-  txt('今日最佳 ' + DAILY.best + ' 单', 280, 1140, 24, '#583A01');
-  txt('75 秒 · 9 单金牌', 280, 1192, 20, C.goldText, 'center', 'bold');
+  drawStopwatch(150, 900);
+  txtOut('每日高峰', 210, 888, 52, '#1A1206', 'left', undefined, 1.5, 'rgba(255,255,255,0.30)');
+  txt('今日最佳 ' + DAILY.best + ' 单', 210, 946, 24, '#583A01', 'left');
+  txt('75 秒 · ' + GOAL_DELIVERED + ' 单金牌', 210, 992, 20, C.goldText, 'left', 'bold');
+  /* P9 右侧圆钮：只提示可点，不新增热区（整卡仍是热区） */
+  ctx.beginPath(); ctx.arc(944, 900, 44, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(90,58,0,0.16)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(90,58,0,0.9)'; ctx.lineWidth = 2; ctx.stroke();
+  txt('›', 944, 900, 44, '#5A3A00', 'center', 'bold');
 }
 
 function drawHomeCardLevels(b) {
@@ -6219,8 +6295,8 @@ function drawHomeCardLevels(b) {
   fillRR(b.x, b.y, b.w, b.h, 32, gBlue);
   ctx.restore();
   ctx.save();
-  ctx.shadowColor = 'rgba(74,107,138,0.30)';
-  ctx.shadowBlur = 26;
+  ctx.shadowColor = 'rgba(74,107,138,0.28)';
+  ctx.shadowBlur = 24;
   ctx.shadowOffsetY = 0;
   fillRR(b.x, b.y, b.w, b.h, 32, gBlue);
   ctx.restore();
@@ -6229,53 +6305,57 @@ function drawHomeCardLevels(b) {
   strokeRR(b.x, b.y, b.w, b.h, 32, C.boardRim, 3);
   strokeRR(b.x + 5, b.y + 5, b.w - 10, b.h - 10, 27, 'rgba(201,212,230,0.20)', 2);
 
-  drawStairs(800, 988);
-  txtOut('关卡挑战', 800, 1086, 46, C.cream, 'center', undefined, 3, 'rgba(8,12,20,0.55)');
-  txt('已通关 ' + clearedLevels() + ' / ' + LEVEL_COUNT, 800, 1140, 24, 'rgba(201,212,230,0.90)');
-  txt('10 关 · 步数挑战', 800, 1192, 20, C.blueText, 'center', 'bold');
+  drawStairs(140, 1195);
+  txtOut('关卡挑战', 210, 1160, 44, C.cream, 'left', undefined, 2.5, 'rgba(8,12,20,0.55)');
+  /* 32 P7：两行合一，顺带消掉过期文案，全部走 LEVEL_COUNT */
+  txt('已通关 ' + clearedLevels() + ' / ' + LEVEL_COUNT + ' · ' + LEVEL_COUNT + ' 关 · 步数挑战', 210, 1216, 24, 'rgba(201,212,230,0.90)', 'left');
+  ctx.beginPath(); ctx.arc(944, 1200, 44, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(201,212,230,0.10)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(201,212,230,0.65)'; ctx.lineWidth = 2; ctx.stroke();
+  txt('›', 944, 1200, 40, C.blueText, 'center', 'bold');
 }
 
 function drawHome() {
   drawNightBackdrop(SIGNS_HOME);
   /* H4b 骑手身后暖光 */
-  glowSpot(540, 640, 300, 250, 'rgba(255,193,7,0.045)');
+  glowSpot(540, 492, 300, 250, 'rgba(255,193,7,0.045)');
 
   /* H1 品牌名（字距 6 + 金色发光 26） */
   ctx.save();
   ctx.shadowColor = 'rgba(255,193,7,0.45)';
   ctx.shadowBlur = 26;
-  drawSpaced('爆单骑手', W / 2, 300, 104, C.gold, 6);
+  drawSpaced('爆单骑手', W / 2, 246, 96, C.gold, 6);
   ctx.restore();
   /* H2 英文副标（字距 11，72%） */
-  drawSpaced('RUSH ORDER', W / 2, 384, 28, 'rgba(201,212,230,0.88)', 11);
+  drawSpaced('RUSH ORDER', W / 2, 302, 26, 'rgba(201,212,230,0.88)', 11);
   /* H3 细分隔线 */
-  hairline(424, 350, 730);
+  hairline(330, 350, 730);
 
   /* H4 骑手（1:1 复用 drawCatRider） */
-  drawCatRider(540, 648, 2.2);
+  drawCatRider(540, 500, 1.70);
   /* H5 标语 */
-  txt('今晚，也要准时送达', W / 2, 858, 26, 'rgba(201,212,230,0.84)', 'center', 'normal');
+  txt('今晚，也要准时送达', W / 2, 716, 24, 'rgba(201,212,230,0.84)', 'center', 'normal');
 
   /* H6/H7 两张并列主入口卡 */
   drawHomeCardDaily(BTN_HOME_DAILY);
   drawHomeCardLevels(BTN_HOME_LEVELS);
 
   /* H8 金币胶囊 */
-  fillRR(56, 1520, 300, 88, 44, C.surface);
-  strokeRR(56, 1520, 300, 88, 44, C.surfaceEdge, 2);
-  ctx.beginPath(); ctx.arc(104, 1564, 21, 0, Math.PI * 2); ctx.fillStyle = C.gold; ctx.fill();
-  ctx.beginPath(); ctx.arc(104, 1564, 13, 0, Math.PI * 2); ctx.strokeStyle = '#5A3A00'; ctx.lineWidth = 3; ctx.stroke();
-  txtOut(String(COINS), 142, 1564, 30, C.cream, 'left', undefined, 2, 'rgba(6,10,18,0.55)');
+  fillRR(48, 1600, 300, 88, 44, C.surface);
+  strokeRR(48, 1600, 300, 88, 44, C.surfaceEdge, 2);
+  ctx.beginPath(); ctx.arc(96, 1644, 21, 0, Math.PI * 2); ctx.fillStyle = C.gold; ctx.fill();
+  ctx.beginPath(); ctx.arc(96, 1644, 13, 0, Math.PI * 2); ctx.strokeStyle = '#5A3A00'; ctx.lineWidth = 3; ctx.stroke();
+  txtOut(String(COINS), 134, 1644, 30, C.cream, 'left', undefined, 2, 'rgba(6,10,18,0.55)');
   /* H9 星星胶囊 */
-  fillRR(392, 1520, 300, 88, 44, C.surface);
-  strokeRR(392, 1520, 300, 88, 44, C.surfaceEdge, 2);
-  drawStar(440, 1564, 20, true);
-  txtOut(starTotal() + ' / ' + (LEVEL_COUNT * 3), 478, 1564, 30, C.cream, 'left', undefined, 2, 'rgba(6,10,18,0.55)');
+  fillRR(372, 1600, 300, 88, 44, C.surface);
+  strokeRR(372, 1600, 300, 88, 44, C.surfaceEdge, 2);
+  drawStar(420, 1644, 20, true);
+  txtOut(starTotal() + ' / ' + (LEVEL_COUNT * 3), 458, 1644, 30, C.cream, 'left', undefined, 2, 'rgba(6,10,18,0.55)');
   /* H10 静音圆钮 */
-  fillRR(936, 1520, 96, 96, 48, C.surface);
-  strokeRR(936, 1520, 96, 96, 48, C.surfaceEdge, 2);
+  fillRR(BTN_HOME_MUTE.x, BTN_HOME_MUTE.y, 96, 96, 48, C.surface);
+  strokeRR(BTN_HOME_MUTE.x, BTN_HOME_MUTE.y, 96, 96, 48, C.surfaceEdge, 2);
   const muted = (typeof SFX !== 'undefined' && SFX && SFX.isMuted) ? SFX.isMuted() : false;
-  drawMuteIcon(984, 1568, 26, muted);
+  drawMuteIcon(BTN_HOME_MUTE.x + 48, BTN_HOME_MUTE.y + 48, 26, muted);
   /* H10b 背包圆钮（R9d）：外卖箱轮廓 + 库存总数角标 */
   fillRR(BTN_HOME_BAG.x, BTN_HOME_BAG.y, BTN_HOME_BAG.w, BTN_HOME_BAG.h, 48, C.surface);
   strokeRR(BTN_HOME_BAG.x, BTN_HOME_BAG.y, BTN_HOME_BAG.w, BTN_HOME_BAG.h, 48, C.surfaceEdge, 2);
@@ -6287,7 +6367,7 @@ function drawHome() {
     txt(String(bagTotal()), BTN_HOME_BAG.x + BTN_HOME_BAG.w - 6, BTN_HOME_BAG.y + 10, 22, '#1A1206', 'center', 'bold');
   }
   /* R10：局前装备（Lv5 起 3 槽）+ 主界面震动开关 */
-  txt('装备（点击更换）', W / 2, 1318, 18, C.dim, 'center', 'normal');
+  txt('局前装备 · 点击更换', W / 2, 1388, 20, C.dim, 'center', 'normal');
   for (let i = 0; i < stationSlot(); i++) {
     const b = equipSlotRect(i);
     const id = EQUIP[i];
@@ -6713,7 +6793,7 @@ const ACHV_DEFS = [
   { id: 'a7', desc: '站点升到 Lv5', target: 5, reward: 100, kind: 'stationLv' },
   { id: 'a8', desc: '累计使用道具 20 次', target: 20, reward: 120, kind: 'itemUse' }
 ];
-const BTN_STATION = { x: 40, y: 1650, w: 1000, h: 140 };
+const BTN_STATION = { x: 40, y: 1740, w: 1000, h: 140 };  /* 32 P4：离底 40 */
 const STATION_BACK = { x: 48, y: 96, w: 88, h: 88 };
 const STATION_UP_BTN = { x: 700, y: 492, w: 280, h: 92 };
 const STATION_CARD = { x: 40, y: 480, w: 1000, h: 120 }; /* R23-B：Lv 卡移到场景下方，场景 150–470 完整可见 */
