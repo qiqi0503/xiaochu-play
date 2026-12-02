@@ -100,7 +100,44 @@ function currentPoolCap() {
 }
 function poolLen() { return (S.pool || []).length; }
 function poolCount(t) { const p = S.pool || []; let c = 0; for (let i = 0; i < p.length; i++) if (p[i] === t) c++; return c; }
-function poolAdd(t) { if (S.pool.length >= currentPoolCap()) return false; S.pool.push(t); return true; }
+/* v0.98.23（老大：玩着玩着订单不涨）：池满死锁修复。
+ * 池满时若新类型是「未完成订单缺、且池里 0 份」，挤掉一份「所有未完成订单都不需要」的最旧份，
+ * 把新类型放进去；找不到可挤的才丢弃。不动池上限、不动扣单顺序、不动数值。 */
+function orderNeedSet() {
+  const need = new Set();
+  for (let i = 0; i < S.orders.length; i++) {
+    const o = S.orders[i];
+    if (!o || o.done || o.failed || o.refused) continue;
+    for (let k = 0; k < o.items.length; k++) {
+      const it = o.items[k];
+      if (it.got < it.need) need.add(it.type);
+    }
+  }
+  return need;
+}
+function poolSwapFx() {
+  /* 轻反馈：飘字「腾位 ×1」，不走 toast、不播音效；与满格提示共用 poolFullAt 5 秒限流 */
+  if (S.elapsed - S.poolFullAt <= 5) return false;
+  S.poolFullAt = S.elapsed;
+  S.floats.push({ text: '腾位 ×1', x: W - 132, y: 1320, color: '#FFE082', t: 0 });
+  return true;
+}
+function poolAdd(t) {
+  if (S.pool.length < currentPoolCap()) { S.pool.push(t); return true; }
+  const need = orderNeedSet();
+  /* 只有「订单缺的类型」才允许腾位；无用份换无用份没有意义（会让池子一直满着难以自愈） */
+  if (need.has(t)) {
+    for (let i = 0; i < S.pool.length; i++) {
+      if (!need.has(S.pool[i])) {
+        S.pool.splice(i, 1);
+        S.pool.push(t);
+        poolSwapFx();
+        return true;
+      }
+    }
+  }
+  return false;
+}
 function poolHas(t) { return S.pool.indexOf(t) >= 0; }
 function poolTake(t) { const i = S.pool.indexOf(t); if (i < 0) return false; S.pool.splice(i, 1); return true; }
 function poolView() { const o = new Array(TYPES).fill(0); for (let i = 0; i < S.pool.length; i++) o[S.pool[i]] = (o[S.pool[i]] || 0) + 1; return o; }
@@ -181,7 +218,7 @@ const PRESS_LONG = 0.6; /* A5：体力反馈开关，静音钮左侧 */
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 let viewScale = 1;
-const VER = 'v0.98.21'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
+const VER = 'v0.98.23'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
 const AUTO = new URLSearchParams(location.search).get('auto') === '1';
 
 /* ---------------- V0.95 Mode B：输入路由与关卡配置（骨架） ---------------- */
@@ -283,6 +320,9 @@ const SEEN_KEY = 'xiaochu.seen.';
 const CARD_DUR = 1.8, CARD_GAP = 0.6, CARD_MAX_PER_LEVEL = 2;
 /* 32 §3.1-B（A1 v0.98.12）：局内说明卡一律手动关——读卡节奏归玩家；局内卡本来冻结游戏时间 */
 const CARD_MANUAL = true;
+/* v0.98.22（老大：过程中突然不涨）：手动关的卡最坏 10 秒兜底自动关。
+ * 老大要的是「不是倒计时自动关」，所以正常仍手动；这条只防「玩家没注意卡 → 时间永久停」。 */
+const CARD_HOLD_MAX = 10;
 const CARD_DEFS = {
   a7_refuse: { title: '拒单', auto: true,
     lines: ['长按订单 0.6 秒', '不计差评，但少一单', '本局最高 1 星'] },
@@ -350,6 +390,7 @@ function closeCard() {
 }
 function tryNextCard() {
   if (S.card || !S.cardQueue.length) return;
+  /* v0.98.22：首局教学卡 / 入场过渡期间不弹说明卡（避免抢走玩家那一次点击） */
   if (S.introT > 0 || (S.tutorial && S.tutorial > 0) || S.cardGap > 0) return;
   const id = S.cardQueue.shift();
   openCard(id);
@@ -1949,12 +1990,17 @@ function applyClear(clearSet, groups) {
     const t = S.grid[r][c];
     if (t >= 0 && t < TYPES) {
       /* R10-B17：单项 12 份封顶，满了只提示、不扣步、不报错 */
-      if (S.pool.length >= currentPoolCap()) { capped = true; flyTrash(t, r, c, (i % 8) * 0.03); continue; }
-      S.pool.push(t);
+      /* v0.98.23：走 poolAdd（池满会尝试置换腾位），返回 false 才是真溢出 */
+      if (!poolAdd(t)) { capped = true; flyTrash(t, r, c, (i % 8) * 0.03); continue; }
       flyInv(t, r, c, (i % 8) * 0.03, S.pool.length - 1); /* AOE 全额入库：每格一个飞行图标（1:1） */
     }
   }
-  if (capped) toast('备餐台满了', '#FFE082');
+  /* v0.98.22（老大：满了的提示太吵）：满格后 5 秒内最多一条 toast；
+   * 持续满格不再刷，飘字用同一个 poolFullAt 限流，不另起计时器。 */
+  if (capped && S.elapsed - S.poolFullAt > 5) {
+    S.poolFullAt = S.elapsed;
+    toast('备餐台满了', '#FFE082');
+  }
   for (let i = 0; i < cells.length; i++) {
     const rc = keyRC(cells[i]), r = rc[0], c = rc[1];
     S.grid[r][c] = -1;
@@ -2126,6 +2172,7 @@ function swapCells(r1, c1, r2, c2) {
 
 async function trySwap(r1, c1, r2, c2) {
   if (S.busy || S.phase !== 'playing') return;
+  if (isMasking()) return; /* v0.98.22：遮罩期交换不生效（elapsed 也不涨，消了等于白消） */
   const gen = S.gen;
   /* V1.1-2：层门禁先于交换（单行道反向 / 停电格）。被挡也要有视觉，不能「点了没反应」。 */
   const gate = lySwapGate(r1, c1, r2, c2);
@@ -2277,11 +2324,14 @@ function updateInvFly(dt) {
     if (f.t >= f.dur) {
       S.invFly.splice(k, 1);
       if (f.targetOrder === -3) {
-        /* 飞进垃圾桶：桶抖 ±2px×2 + 弹「×1」+ 飘字 */
+        /* 飞进垃圾桶：桶抖 ±2px×2 + 弹「×1」（这两样是「浪费看得见」，不吵，保留） */
         S.trashT = 0.12; S.trashPop = 1;
-        /* v0.98.16：飘字抬到「消除的餐品自动进来」提示行（y=1390）上方——胶囊半高 26，字心取 1320 时胶囊 1294..1346，间隙 44px */
-S.floats.push({ text: '备餐台满了', x: W - 132, y: 1320, color: '#FF8A3D', t: 0 });
-        sfx('fail');
+        /* v0.98.22（老大：提示太吵）：飘字与 toast 共用 poolFullAt，5 秒内只飘一条；
+         * 满格音效直接不播（垃圾桶视觉已足够，且 sfx('fail') 与差评音混淆）。 */
+        if (S.elapsed - S.poolFullAt > 5) {
+          S.poolFullAt = S.elapsed;
+          S.floats.push({ text: '备餐台满了', x: W - 132, y: 1320, color: '#FF8A3D', t: 0 });
+        }
       } else if (f.targetOrder === -2) {
         S.invPop[f.type] = 1; /* 落进池子格：弹一下 */
       } else if (f.targetOrder < 0) S.invPop[f.type] = 1;
@@ -3156,6 +3206,7 @@ function startGame(levelArg) {
   S.poolBonusTemp = 0;
   S.inv = new Array(TYPES).fill(0);
   S.trashT = 0; S.trashPop = 0;
+  S.poolFullAt = -99; /* v0.98.22：满格提示 5 秒限流（toast 与飘字同源） */
   if (S.mode === 'level') {
     /* Mode B：3 槽并行 + 有限订单池。开槽错峰 [0,4,8]（LEVEL_STAGGER），
      * 首单由 tickOrders 在 elapsed=0 派（newLevelOrder 用 levelSpawned===1 判教学单）。 */
@@ -3280,6 +3331,12 @@ function startGame(levelArg) {
   }
 }
 
+/* v0.98.22：遮罩判定的唯一来源（update / onDown / trySwap 共用，避免三处口径漂移） */
+function isMasking() {
+  return (S.phase === 'playing' || S.phase === 'resolving') &&
+    (S.introT > 0 || (S.tutorial && S.tutorial > 0) || S.spFxFreeze > 0 || !!S.card);
+}
+
 /* ---------------- 更新 ---------------- */
 function update(dt) {
   /* R17-P0B：说明类遮罩（入场卡 / 首局教学卡）打开期间冻结游戏时间。
@@ -3291,12 +3348,12 @@ function update(dt) {
   if (S.card) {
     S.card.t += dt;
     if (S.card.auto && !S.card.hold && S.card.t >= CARD_DUR) closeCard();
+    else if (S.card.hold && S.card.t >= CARD_HOLD_MAX) closeCard(); /* v0.98.22：兜底，防遮罩永久卡死 */
   } else {
     if (S.cardGap > 0) S.cardGap = Math.max(0, S.cardGap - dt);
     tryNextCard();
   }
-  const masking = (S.phase === 'playing' || S.phase === 'resolving') &&
-    (S.introT > 0 || (S.tutorial && S.tutorial > 0) || S.spFxFreeze > 0 || !!S.card);
+  const masking = isMasking();
   if (S.introT > 0) S.introT = Math.max(0, S.introT - dt);
   if (S.spFx) S.spFx.t += dt * 1000; /* 真实时间推进，供高亮动画 */
   for (let r = 0; r < ROWS; r++) {
@@ -7402,16 +7459,18 @@ function onDown(e) {
   if (S.stationOpen) { onStationDown(p.x, p.y); return; }
   if (S.card) { closeCard(); return; } /* R17-2：点任意处立即收 */
 
-  /* 入场过渡任意点击 = 直接跳到终态（§5.2），不再扇出到按钮/棋盘 */
-  if (S.introT > 0 && (S.phase === 'playing' || S.phase === 'resolving')) { S.introT = 0; return; }
-
-  /* D38：首局教学引导 —— 第一次点击只关闭引导，不扇出到按钮/棋盘；标记全局只出一次 */
-  if (S.tutorial && S.phase === 'playing') {
-    S.tutorial = 0;
-    /* v0.98.20：首局教学第②条已讲备餐台，这里直接标记 seen，不再单弹 pool_first */
-    markCardSeen('pool_first');
-    if (!TUT_DONE) { TUT_DONE = true; saveTutorialDone(); }
-    toast('拖动相邻两格交换，凑满订单自动送达', '#FFE082');
+  /* v0.98.22：入场过渡 + 首局教学卡合并成「一次点击全清」，避免新域名首局要连点 4–5 次。
+   * 清完后给说明卡 0.8s 缓冲（否则同帧 tryNextCard 立刻弹 a7_refuse，玩家又动不了）。 */
+  if ((S.introT > 0 || (S.tutorial && S.tutorial > 0)) &&
+      (S.phase === 'playing' || S.phase === 'resolving')) {
+    S.introT = 0;
+    if (S.tutorial && S.tutorial > 0) {
+      S.tutorial = 0;
+      markCardSeen('pool_first');
+      if (!TUT_DONE) { TUT_DONE = true; saveTutorialDone(); }
+      toast('拖动相邻两格交换，凑满订单自动送达', '#FFE082');
+    }
+    S.cardGap = Math.max(S.cardGap || 0, 0.8);
     return;
   }
 
@@ -7499,6 +7558,8 @@ function onDown(e) {
   }
   if (S.phase !== 'playing') return;
   if (S.busy) return;
+  /* v0.98.22：遮罩期（入场/教学/说明卡/特殊块冻结）不吃棋盘操作 —— 否则玩家「消了白消」 */
+  if (isMasking()) return;
   if (S.drag) return; /* 已有一根手指在拖，忽略后来者 */
 
   /* ⑦ A7 主动拒单：按下点落在订单卡 → 起 0.6s 长按（棋盘拖动不受影响） */
