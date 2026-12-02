@@ -24,7 +24,7 @@ const ORDER_X = [40, 380, 720];
 const TIME_MAX = 75;
 const HOT_MAX = 30;
 const HOT_FIRST = 34; /* 首单教学单保温 */
-const HOT_A = 32; /* v0.98.17（36 §3.4 定稿）：Mode A 标准单保温 32s（32 是送达/差评的顶点；Mode B 用 LEVELS[].hot） */
+const HOT_A = 24; /* v0.98.25（36 §4）：Mode A 定稿 needA3+hotA24 */ /* v0.98.17（36 §3.4 定稿）：Mode A 标准单保温 32s（32 是送达/差评的顶点；Mode B 用 LEVELS[].hot） */
 const TYPES = 5;
 /* 07-V0.9灰盒数值裁定 §4：起手错峰 0/6/12，完成补位 3s，失败补位 5s，全局最小间隔 3s，终场前 15s 停止派单 */
 const STAGGER = [0, 6, 12];
@@ -100,6 +100,22 @@ function currentPoolCap() {
 }
 function poolLen() { return (S.pool || []).length; }
 function poolCount(t) { const p = S.pool || []; let c = 0; for (let i = 0; i < p.length; i++) if (p[i] === t) c++; return c; }
+/* v0.98.24（老大规则）：消除产物「先问订单要不要」，要就直配那张单，不进池。
+ * 多张单都要同一类型时按 life 升序（最紧急先吃），与 checkOrders 的排序口径一致。 */
+function firstOrderWanting(t) {
+  let best = null, bestLife = Infinity, bestKey = null;
+  for (let i = 0; i < S.orders.length; i++) {
+    const o = S.orders[i];
+    if (!o || o.done || o.failed || o.refused) continue;
+    for (let k = 0; k < o.items.length; k++) {
+      const it = o.items[k];
+      if (it.type !== t || it.got >= it.need) continue;
+      if (o.life < bestLife) { bestLife = o.life; best = o; bestKey = it; }
+    }
+  }
+  return best ? { order: best, item: bestKey } : null;
+}
+
 /* v0.98.23（老大：玩着玩着订单不涨）：池满死锁修复。
  * 池满时若新类型是「未完成订单缺、且池里 0 份」，挤掉一份「所有未完成订单都不需要」的最旧份，
  * 把新类型放进去；找不到可挤的才丢弃。不动池上限、不动扣单顺序、不动数值。 */
@@ -218,7 +234,7 @@ const PRESS_LONG = 0.6; /* A5：体力反馈开关，静音钮左侧 */
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 let viewScale = 1;
-const VER = 'v0.98.23'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
+const VER = 'v0.98.26'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
 const AUTO = new URLSearchParams(location.search).get('auto') === '1';
 
 /* ---------------- V0.95 Mode B：输入路由与关卡配置（骨架） ---------------- */
@@ -426,29 +442,29 @@ const START_LEVEL = clamp(parseInt(QS.get('level'), 10) || 1, 1, LEVEL_COUNT);
  * types 种类池（4=挑食）/ typeMin-typeMax 单内种类 / needMin-needMax 每槽需求 /
  * rush 急单概率（rushHot=22s）/ twin 双拼概率 / penalty 凉单罚步。 */
 const LEVELS = [
-  { no: 1, name: '新手接单', moves: 13, orders: 4, hot: 32, hotFirst: 36, t3: 17, types: 5, typeMin: 2, typeMax: 3, needMin: 1, needMax: 2, rush: 0, rushHot: 22, twin: 0, penalty: 0, layers: null },
-  { no: 2, name: '午间高峰', moves: 12, orders: 4, hot: 29, hotFirst: 33, t3: 17, types: 5, typeMin: 2, typeMax: 3, needMin: 1, needMax: 2, rush: 0, rushHot: 22, twin: 0, penalty: 0, layers: null },
-  { no: 3, name: '雨天爆单', moves: 15, orders: 5, hot: 30, hotFirst: 34, t3: 20, types: 5, typeMin: 2, typeMax: 3, needMin: 1, needMax: 2, rush: 0.20, rushHot: 22, twin: 0, penalty: 0, layers: null },
-  { no: 4, name: '保温考验', moves: 13, orders: 5, hot: 33, hotFirst: 37, t3: 22, types: 5, typeMin: 3, typeMax: 4, needMin: 1, needMax: 2, rush: 0, rushHot: 22, twin: 0.20, penalty: 0, layers: null },
-  { no: 5, name: '五单连打', moves: 12, orders: 5, hot: 30, hotFirst: 34, t3: 18, types: 5, typeMin: 3, typeMax: 4, needMin: 1, needMax: 2, rush: 0, rushHot: 22, twin: 0, penalty: 1, layers: null },
-  { no: 6, name: '步数吃紧', moves: 13, orders: 6, hot: 32, hotFirst: 36, t3: 26, types: 5, typeMin: 3, typeMax: 4, needMin: 1, needMax: 2, rush: 0, rushHot: 22, twin: 0, penalty: 0, layers: null },
-  { no: 7, name: '多单混送', moves: 15, orders: 6, hot: 29, hotFirst: 33, t3: 22, types: 5, typeMin: 3, typeMax: 4, needMin: 1, needMax: 2, rush: 0, rushHot: 22, twin: 0.20, penalty: 1, layers: null },
-  { no: 8, name: '压力测试', moves: 15, orders: 7, hot: 27, hotFirst: 31, t3: 23, types: 4, typeMin: 3, typeMax: 4, needMin: 1, needMax: 2, rush: 0, rushHot: 22, twin: 0.20, penalty: 0, layers: null },
-  { no: 9, name: '极限调度', moves: 16, orders: 7, hot: 27, hotFirst: 31, t3: 23, types: 4, typeMin: 3, typeMax: 4, needMin: 1, needMax: 2, rush: 0, rushHot: 22, twin: 0.50, penalty: 1, layers: null },
-  { no: 10, name: '终章挑战', moves: 18, orders: 8, hot: 26, hotFirst: 30, t3: 24, types: 4, typeMin: 3, typeMax: 4, needMin: 1, needMax: 2, rush: 0.20, rushHot: 22, twin: 0.45, penalty: 1, layers: null },
+  { no: 1, name: '新手接单', moves: 13, orders: 5, hot: 30, hotFirst: 34, t3: 38, types: 5, typeMin: 2, typeMax: 3, needMin: 4, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, layers: null },
+  { no: 2, name: '午间高峰', moves: 12, orders: 4, hot: 26, hotFirst: 30, t3: 29, types: 5, typeMin: 2, typeMax: 3, needMin: 4, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, layers: null },
+  { no: 3, name: '雨天爆单', moves: 15, orders: 5, hot: 28, hotFirst: 32, t3: 35, types: 5, typeMin: 2, typeMax: 3, needMin: 4, needMax: 4, rush: 0.20, rushHot: 22, twin: 0, penalty: 0, layers: null },
+  { no: 4, name: '保温考验', moves: 13, orders: 5, hot: 33, hotFirst: 37, t3: 40, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0.20, penalty: 0, layers: null },
+  { no: 5, name: '五单连打', moves: 12, orders: 5, hot: 31, hotFirst: 35, t3: 38, types: 5, typeMin: 3, typeMax: 4, needMin: 2, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 1, layers: null },
+  { no: 6, name: '步数吃紧', moves: 13, orders: 6, hot: 35, hotFirst: 39, t3: 47, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, layers: null },
+  { no: 7, name: '多单混送', moves: 15, orders: 6, hot: 29, hotFirst: 33, t3: 46, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0.20, penalty: 1, layers: null },
+  { no: 8, name: '压力测试', moves: 15, orders: 7, hot: 24, hotFirst: 28, t3: 43, types: 5, typeMin: 3, typeMax: 4, needMin: 2, needMax: 3, rush: 0, rushHot: 22, twin: 0, penalty: 0, layers: null },
+  { no: 9, name: '极限调度', moves: 16, orders: 7, hot: 24, hotFirst: 28, t3: 44, types: 5, typeMin: 3, typeMax: 4, needMin: 2, needMax: 3, rush: 0, rushHot: 22, twin: 0, penalty: 0, layers: null },
+  { no: 10, name: '终章挑战', moves: 18, orders: 8, hot: 23, hotFirst: 27, t3: 49, types: 5, typeMin: 3, typeMax: 4, needMin: 2, needMax: 3, rush: 0.20, rushHot: 22, twin: 0, penalty: 0, layers: null },
   /* ===== V1.1-2 第二刀：L11–L16（28 §2/§3 数值定稿；estMoves 见 28 §0 可解性表）=====
    * 单关只首现 1 个新层（L16 例外：暴雨 + 复用冷冻 = 2 层）；types/q3 沿用 5 色 / 0.55。 */
-  { no: 11, name: '冷库', moves: 16, orders: 6, hot: 33, hotFirst: 37, t3: 29, types: 5, typeMin: 3, typeMax: 4, needMin: 1, needMax: 2, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9,
+  { no: 11, name: '冷库', moves: 16, orders: 6, hot: 33, hotFirst: 37, t3: 51, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9,
     layers: { cells: { freeze: [[2, 2], [2, 4], [4, 2], [4, 4]] } } },
-  { no: 12, name: '铁链仓', moves: 16, orders: 6, hot: 34, hotFirst: 38, t3: 30, types: 5, typeMin: 3, typeMax: 4, needMin: 1, needMax: 2, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9,
+  { no: 12, name: '铁链仓', moves: 16, orders: 6, hot: 34, hotFirst: 38, t3: 51, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9,
     layers: { cells: { chain: [[1, 2], [3, 4], [5, 2]] } } },
-  { no: 13, name: '单行街', moves: 15, orders: 7, hot: 32, hotFirst: 36, t3: 33, types: 5, typeMin: 3, typeMax: 4, needMin: 1, needMax: 2, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9,
+  { no: 13, name: '单行街', moves: 15, orders: 7, hot: 32, hotFirst: 36, t3: 58, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9,
     layers: { route: { oneway: 'rightdown' } } },
-  { no: 14, name: '传送站', moves: 15, orders: 7, hot: 32, hotFirst: 36, t3: 31, types: 5, typeMin: 3, typeMax: 4, needMin: 1, needMax: 2, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9,
+  { no: 14, name: '传送站', moves: 15, orders: 7, hot: 32, hotFirst: 36, t3: 54, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9,
     layers: { route: { portal: [[0, 0, 6, 6]] } } },
-  { no: 15, name: '停电夜', moves: 16, orders: 7, hot: 35, hotFirst: 39, t3: 30, types: 5, typeMin: 3, typeMax: 4, needMin: 1, needMax: 2, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 10,
+  { no: 15, name: '停电夜', moves: 16, orders: 8, hot: 35, hotFirst: 39, t3: 62, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 10,
     layers: { event: { blackout: { at: 20, dur: 8, cells: 9 } } } },
-  { no: 16, name: '暴雨终章', moves: 18, orders: 6, hot: 32, hotFirst: 36, t3: 27, types: 5, typeMin: 3, typeMax: 4, needMin: 1, needMax: 2, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9,
+  { no: 16, name: '暴雨终章', moves: 18, orders: 6, hot: 32, hotFirst: 36, t3: 49, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9,
     layers: { event: { rain: { at: 24, dur: 12 } }, cells: { freeze: [[2, 2], [2, 4], [4, 2], [4, 4]] } } },
 ];
 
@@ -1990,7 +2006,15 @@ function applyClear(clearSet, groups) {
     const t = S.grid[r][c];
     if (t >= 0 && t < TYPES) {
       /* R10-B17：单项 12 份封顶，满了只提示、不扣步、不报错 */
-      /* v0.98.23：走 poolAdd（池满会尝试置换腾位），返回 false 才是真溢出 */
+      /* v0.98.24（老大规则）：订单需要的类型 → 直接进订单，不进备餐台、不受池上限影响。
+       * 视觉沿用 flyInv 的「飞向最需要该类型的订单卡」终点，不另画一套。 */
+      const want = firstOrderWanting(t);
+      if (want) {
+        want.item.got++;
+        flyInv(t, r, c, (i % 8) * 0.03);
+        continue;
+      }
+      /* 订单都不需要 → 走 poolAdd（池满会尝试置换腾位），返回 false 才是真溢出 */
       if (!poolAdd(t)) { capped = true; flyTrash(t, r, c, (i % 8) * 0.03); continue; }
       flyInv(t, r, c, (i % 8) * 0.03, S.pool.length - 1); /* AOE 全额入库：每格一个飞行图标（1:1） */
     }
@@ -2869,7 +2893,7 @@ function newOrder() {
   const items = pool.slice(0, n).map(function (t) {
     /* ② 每种需求 3 + 0/1（期望 3.6，上限 4）→ 单均 ≈12.1 元素 */
     /* v0.98.17（36 §3.4 定稿）：每单 2 份 —— need4 时 12–16 份塞不进 14 格池，是 Mode A 掉单的根因 */
-    const need = first ? 2 : 2;
+    const need = first ? 2 : 3; /* v0.98.25（36 §4）：标准单每类型 3 份 */
     return { type: t, need: need, got: 0 };
   });
   const hot = first ? HOT_FIRST : HOT_A; /* R24-E：Mode A 订单保温 30→28s（首单教学仍 34） */
