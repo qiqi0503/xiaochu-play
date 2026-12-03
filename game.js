@@ -234,7 +234,7 @@ const PRESS_LONG = 0.6; /* A5：体力反馈开关，静音钮左侧 */
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 let viewScale = 1;
-const VER = 'v0.98.30'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
+const VER = 'v0.98.32'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
 const AUTO = new URLSearchParams(location.search).get('auto') === '1';
 
 /* ---------------- V0.95 Mode B：输入路由与关卡配置（骨架） ---------------- */
@@ -3015,9 +3015,13 @@ function tickOrders(dt) {
     for (let i = 0; i < S.orders.length; i++) {
       if (S.orders[i]) continue;
       if (S.levelSpawned >= S.levelCfg.orders) continue;
-      if (S.elapsed < S.nextAt[i]) continue;
+      /* v0.98.31：三槽全空（场上在途单 0）时**连 nextAt 一起豁免** —— 否则凉单/补位的
+       * 预约时间挡在豁免前面，玩家面对三张「派单中」只能干等（老大两次报的核心问题）。
+       * 只豁免本 tick 的这 1 单；第 2/3 单回到 nextAt + SPAWN_GAP 的正常规则。 */
+      const relax = (activeAtStart === 0 && !spawnedAny);
+      if (!relax && S.elapsed < S.nextAt[i]) continue;
       /* v0.98.29 Bug2：与 Mode A 同口径 —— 场上在途单为 0 时本 tick 无条件补 1 单 */
-      if (!(activeAtStart === 0 && !spawnedAny)) {
+      if (!relax) {
         if (S.elapsed < S.lastSpawn + SPAWN_GAP) continue;
       }
       S.levelSpawned++; /* 先 ++ 再建单：newLevelOrder 用 ===1 判教学首单 */
@@ -3035,12 +3039,15 @@ function tickOrders(dt) {
     let spawnedAny = false;
     for (let i = 0; i < S.orders.length; i++) {
       if (S.orders[i]) continue;
-      if (S.elapsed < S.nextAt[i]) continue;
+      /* v0.98.32：与 Mode B 同口径 —— 三槽全空时连 nextAt 一起豁免（老大：Mode A 也不该停派单）。
+       * 只豁免本 tick 第 1 单；有单可做时 REFILL_FAIL 5s 照旧生效。 */
+      const relaxA = (activeAtStart === 0 && !spawnedAny);
+      if (!relaxA && S.elapsed < S.nextAt[i]) continue;
       /* 全局最小间隔：既要离上一张已进场的单 ≥3s，也要给开局已预约的第 2/3 单（6s/12s）
        * 让出 3s，否则补位单会贴着预约单进场（实测 5.5s 补位 vs 6s 第 2 单，间隔 0.5s）。 */
       /* R17-A：只有「场上还有在途单」时才吃 3s 全局间隔；三槽全空 → 立刻补满 */
       /* R17-A 拍板：三槽全空时本 tick 先无条件补 1 单；第 2/3 单回到正常 SPAWN_GAP 规则 */
-      if (!(activeAtStart === 0 && !spawnedAny)) {
+      if (!relaxA) {
         let hold = S.lastSpawn + SPAWN_GAP;
         for (let k = 0; k < S.orders.length; k++) {
           const q = S.orders[k];
