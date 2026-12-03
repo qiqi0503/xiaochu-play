@@ -234,7 +234,7 @@ const PRESS_LONG = 0.6; /* A5：体力反馈开关，静音钮左侧 */
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 let viewScale = 1;
-const VER = 'v0.98.35'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
+const VER = 'v0.98.39'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
 const AUTO = new URLSearchParams(location.search).get('auto') === '1';
 
 /* ---------------- V0.95 Mode B：输入路由与关卡配置（骨架） ---------------- */
@@ -242,6 +242,8 @@ const AUTO = new URLSearchParams(location.search).get('auto') === '1';
  * ?mode=level&level=N 直接进关（便于浏览器验收/截图）；只带 ?mode=level 则停在标题页。 */
 const QS = new URLSearchParams(location.search);
 const MODE = QS.get('mode') === 'level' ? 'level' : 'rush';
+/* v0.98.36 候选：?flash=b 用「中心扩散式」白闪做 A/B 对比；默认仍是整屏均匀（A），不改变线上行为 */
+const SPFLASH_B = QS.get('flash') === 'b';
 /* R6 开关：?special=0 关闭特殊块（回归基线），默认开启 */
 const SPECIAL_ON = QS.get('special') !== '0';
 
@@ -2497,8 +2499,9 @@ function buildSpFxWaves(clearSet, swap) {
     clearSet.forEach(function (k) { all.push(keyRC(k)); });
     return {
       t: 0,
-      dur: SPFX.LEAD + 120 + SPFX.HOLD + SPFX.IMPACT,
-      waves: [{ kind: 'rainbowAll', origin: [srcs[0].r, srcs[0].c], cells: all, start: SPFX.LEAD, step: 0, clearAt: SPFX.LEAD + 120 + SPFX.HOLD }],
+      /* v0.98.36：白闪 0.06s 退场后再开始点亮（start 80→110），并给「亮完再炸」留窗口（总时长 340→420） */
+      dur: SPFX.LEAD + 30 + 120 + SPFX.HOLD + 130,
+      waves: [{ kind: 'rainbowAll', origin: [srcs[0].r, srcs[0].c], cells: all, start: SPFX.LEAD + 30, step: 0, clearAt: SPFX.LEAD + 30 + 120 + SPFX.HOLD }],
     };
   }
   const waves = [];
@@ -2649,13 +2652,15 @@ function drawSpFx() {
       ctx.save();
       ctx.translate(x + CELL / 2, y + CELL / 2);
       ctx.scale(sc, sc);
-      ctx.globalAlpha = 0.55 * lit; /* v0.98.35：0.32→0.55，浅色餐品上才看得见 */
-      fillRR(-CELL / 2 + 3, -CELL / 2 + 3, CELL - 6, CELL - 6, 12, col);
-      /* v0.98.35：内发光（同色内缩 6px 叠一层，不用阴影模糊） */
-      ctx.globalAlpha = 0.25 * lit;
-      fillRR(-CELL / 2 + 9, -CELL / 2 + 9, CELL - 18, CELL - 18, 10, col);
+      /* v0.98.38（修正版）：点亮格改叠加混合——normal alpha 是「向目标色插值」，
+       * 无论白还是金都会降低饱和度（拉面碗变粉、汤色被冲淡）。改用 lighter（加法混合）
+       * 只提亮不洗色：橙红更亮更艳，色相保留。 */
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.28 * lit;
+      fillRR(-CELL / 2 + 3, -CELL / 2 + 3, CELL - 6, CELL - 6, 12, '#FFE9B0');
+      ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
-      strokeRR(-CELL / 2 + 3, -CELL / 2 + 3, CELL - 6, CELL - 6, 12, 'rgba(255,248,225,' + (0.9 * lit).toFixed(3) + ')', 4);
+      strokeRR(-CELL / 2 + 3, -CELL / 2 + 3, CELL - 6, CELL - 6, 12, 'rgba(255,210,74,' + (0.95 * lit).toFixed(3) + ')', 4);
       ctx.restore();
     }
     /* 轨迹/范围提示 */
@@ -2751,7 +2756,7 @@ async function resolve(swap, spSwap) {
       S.spAoe++;
     }
     if (exp.triggered > 0 || hasSpCell) { /* v0.98.35：单/双彩虹也要全屏白闪+屏抖+震动 */
-      S.spFlash = 0.12; S.shake = 8; vibe('medium');
+      S.spFlash = 0.06; S.shake = 8; vibe('medium'); /* v0.98.36：0.12→0.06，别盖住点亮 */
       const names = ['rocket', 'rainbow', 'bomb'];
       for (let ni = 0; ni < names.length; ni++) {
         const key = names[ni];
@@ -7584,7 +7589,19 @@ function draw() {
   drawDeliveries();
   /* R6：特殊块触发瞬间全屏白闪（120ms，alpha 0.35） */
   if (S.spFlash > 0) {
-    ctx.fillStyle = 'rgba(255,255,255,' + (0.35 * S.spFlash / 0.12).toFixed(3) + ')';
+    const fa = S.spFlash / 0.06; /* v0.98.36：时长改了分母同步 */
+    if (SPFLASH_B) {
+      /* B：中心扩散 —— 中心 0.55 → 60% 处 0.12 → 边缘 0（屏幕边缘保持暗，对比度不降反升） */
+      const fcx = BOARD_X + BOARD_W / 2, fcy = BOARD_Y + BOARD_H / 2;
+      const frg = ctx.createRadialGradient(fcx, fcy, 0, fcx, fcy, BOARD_W * 0.72);
+      frg.addColorStop(0, 'rgba(255,250,235,' + (0.55 * fa).toFixed(3) + ')');
+      frg.addColorStop(0.6, 'rgba(255,245,220,' + (0.12 * fa).toFixed(3) + ')');
+      frg.addColorStop(1, 'rgba(255,245,220,0)');
+      ctx.fillStyle = frg;
+    } else {
+      /* A：现状，整屏均匀 0.35 */
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.28 * fa).toFixed(3) + ')'; /* v0.98.36：0.35→0.28 */
+    }
     ctx.fillRect(-30, -30, W + 60, H + 60);
   }
 
