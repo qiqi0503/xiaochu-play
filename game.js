@@ -234,7 +234,7 @@ const PRESS_LONG = 0.6; /* A5：体力反馈开关，静音钮左侧 */
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 let viewScale = 1;
-const VER = 'v0.98.34'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
+const VER = 'v0.98.35'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
 const AUTO = new URLSearchParams(location.search).get('auto') === '1';
 
 /* ---------------- V0.95 Mode B：输入路由与关卡配置（骨架） ---------------- */
@@ -2649,10 +2649,13 @@ function drawSpFx() {
       ctx.save();
       ctx.translate(x + CELL / 2, y + CELL / 2);
       ctx.scale(sc, sc);
-      ctx.globalAlpha = 0.32 * lit;
+      ctx.globalAlpha = 0.55 * lit; /* v0.98.35：0.32→0.55，浅色餐品上才看得见 */
       fillRR(-CELL / 2 + 3, -CELL / 2 + 3, CELL - 6, CELL - 6, 12, col);
+      /* v0.98.35：内发光（同色内缩 6px 叠一层，不用阴影模糊） */
+      ctx.globalAlpha = 0.25 * lit;
+      fillRR(-CELL / 2 + 9, -CELL / 2 + 9, CELL - 18, CELL - 18, 10, col);
       ctx.globalAlpha = 1;
-      strokeRR(-CELL / 2 + 3, -CELL / 2 + 3, CELL - 6, CELL - 6, 12, 'rgba(255,248,225,' + (0.9 * lit).toFixed(3) + ')', 3);
+      strokeRR(-CELL / 2 + 3, -CELL / 2 + 3, CELL - 6, CELL - 6, 12, 'rgba(255,248,225,' + (0.9 * lit).toFixed(3) + ')', 4);
       ctx.restore();
     }
     /* 轨迹/范围提示 */
@@ -2681,15 +2684,30 @@ function drawSpFx() {
     } else if (w.kind === 'gift') {
       const ring = 1 + clamp(t / Math.max(1, w.clearAt), 0, 1) * 5;
       ctx.save();
+      /* v0.98.35：主环 0.35→0.75、3→6；外圈更大更淡 */
+      ctx.strokeStyle = 'rgba(255,210,74,0.75)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(BOARD_X + (w.origin[1] + 0.5) * CELL, BOARD_Y + (w.origin[0] + 0.5) * CELL, CELL * ring, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.strokeStyle = 'rgba(255,210,74,0.35)';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(BOARD_X + (w.origin[1] + 0.5) * CELL, BOARD_Y + (w.origin[0] + 0.5) * CELL, CELL * ring, 0, Math.PI * 2);
+      ctx.arc(BOARD_X + (w.origin[1] + 0.5) * CELL, BOARD_Y + (w.origin[0] + 0.5) * CELL, CELL * ring * 1.35, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     } else if (w.kind === 'rainbowAll') {
       const a = clamp(t / Math.max(1, w.clearAt), 0, 1);
-      fillRR(BOARD_X, BOARD_Y, CELL * COLS, CELL * ROWS, 20, 'rgba(255,248,225,' + (0.22 * a).toFixed(3) + ')');
+      fillRR(BOARD_X, BOARD_Y, CELL * COLS, CELL * ROWS, 20, 'rgba(255,248,225,' + (0.35 * a).toFixed(3) + ')');
+      /* v0.98.35：中心扩散白环（不用阴影模糊） */
+      const rr2 = CELL * 2 + a * (CELL * COLS - CELL * 2);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.5 * (1 - a)).toFixed(3) + ')';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(BOARD_X + CELL * COLS / 2, BOARD_Y + CELL * ROWS / 2, rr2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
   }
 }
@@ -2716,11 +2734,23 @@ async function resolve(swap, spSwap) {
     if (!clearSet || clearSet.size === 0) break;
     chain++;
     const exp = expandClear(clearSet, skip);
+    /* v0.98.33/35：判据从「expandClear 计到过特殊块」改为「清场集合里存在特殊块」——
+     * 主动交换彩虹时 specialSwapClear 会把彩虹自身写进 skip，expandClear 不再计数，
+     * 老判据 exp.triggered===0 让单彩虹/双彩虹整场无波形（火箭/扫楼不受影响）。
+     * buildSpFxWaves 内部自扫 srcs、无特殊块时返回 null，普通三连不会因此多出波形。 */
+    let hasSpCell = false;
+    if (SPECIAL_ON) {
+      clearSet.forEach(function (k) {
+        if (hasSpCell) return;
+        const hrc = keyRC(k);
+        if (S.sp[hrc[0]][hrc[1]] !== SP.NONE) hasSpCell = true;
+      });
+    }
     if (exp.added > 0) {
       S.spK += exp.added;   /* 结算页「共炸出 K 份」= AOE 波及入库份数 */
       S.spAoe++;
     }
-    if (exp.triggered > 0) {
+    if (exp.triggered > 0 || hasSpCell) { /* v0.98.35：单/双彩虹也要全屏白闪+屏抖+震动 */
       S.spFlash = 0.12; S.shake = 8; vibe('medium');
       const names = ['rocket', 'rainbow', 'bomb'];
       for (let ni = 0; ni < names.length; ni++) {
@@ -2748,18 +2778,6 @@ async function resolve(swap, spSwap) {
     sfxClear(runLen || longestRun(cells), chain);
     if (chain >= 2) { S.combo = chain; S.comboT = COMBO_T; }
     /* R17-1：有特殊块触发时走波形过程感；额外时长用 spFxFreeze 冻结，游戏时间成本仍 210ms */
-    /* v0.98.33：判据从「expandClear 计到过特殊块」改为「清场集合里存在特殊块」——
-     * 主动交换彩虹时 specialSwapClear 会把彩虹自身写进 skip，expandClear 不再计数，
-     * 老判据 exp.triggered===0 让单彩虹/双彩虹整场无波形（火箭/扫楼不受影响）。
-     * buildSpFxWaves 内部自扫 srcs、无特殊块时返回 null，普通三连不会因此多出波形。 */
-    let hasSpCell = false;
-    if (SPECIAL_ON) {
-      clearSet.forEach(function (k) {
-        if (hasSpCell) return;
-        const hrc = keyRC(k);
-        if (S.sp[hrc[0]][hrc[1]] !== SP.NONE) hasSpCell = true;
-      });
-    }
     const fx = hasSpCell ? buildSpFxWaves(clearSet, swap) : null;
     if (fx) {
       S.spFx = fx;
