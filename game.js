@@ -234,7 +234,7 @@ const PRESS_LONG = 0.6; /* A5：体力反馈开关，静音钮左侧 */
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 let viewScale = 1;
-const VER = 'v0.98.33'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
+const VER = 'v0.98.34'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
 const AUTO = new URLSearchParams(location.search).get('auto') === '1';
 
 /* ---------------- V0.95 Mode B：输入路由与关卡配置（骨架） ---------------- */
@@ -2045,6 +2045,10 @@ function applyClear(clearSet, groups) {
     S.spGen++;
     const skin = SPECIAL_SKIN[g.form];
     if (skin) {
+      /* v0.98.34：五连成型当帧给生成音（老大报「凑出五连没被告知」）。
+       * 复用已有 spRocket/spGift/spSweep（音符表见 sfx.js play()），不新增音色；
+       * dedupe 60ms 会自然合并同一帧多组生成的重复音。 */
+      sfx(g.form === 'rainbow' ? 'spGift' : g.form === 'bomb' ? 'spSweep' : 'spRocket');
       S.floats.push({
         x: BOARD_X + rc[1] * CELL + CELL / 2, y: BOARD_Y + rc[0] * CELL + CELL / 2 - 26,
         text: skin.gen, color: skin.accent, t: 0, big: true,
