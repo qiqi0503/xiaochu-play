@@ -234,7 +234,7 @@ const PRESS_LONG = 0.6; /* A5：体力反馈开关，静音钮左侧 */
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 let viewScale = 1;
-const VER = 'v0.98.29'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
+const VER = 'v0.98.30'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
 const AUTO = new URLSearchParams(location.search).get('auto') === '1';
 
 /* ---------------- V0.95 Mode B：输入路由与关卡配置（骨架） ---------------- */
@@ -2189,6 +2189,17 @@ function swapCells(r1, c1, r2, c2) {
   a.dx = (c1 - c2) * CELL;
   a.dy = (r1 - r2) * CELL;
   a.s = 1; a.sTarget = 1;
+
+  /* v0.98.30：老大——冻的是食材不是格子。冻结/锁链标记随食材一起换格（回弹时会原样换回）。 */
+  if (typeof LY !== 'undefined' && LY.on) {
+    const ka = keyOf(r1, c1), kb = keyOf(r2, c2);
+    const ca = LY.cell[ka], cb = LY.cell[kb];
+    if (cb) LY.cell[ka] = cb; else delete LY.cell[ka];
+    if (ca) LY.cell[kb] = ca; else delete LY.cell[kb];
+    const fa = LY.fixed[ka], fb = LY.fixed[kb];
+    if (fb) LY.fixed[ka] = fb; else delete LY.fixed[ka];
+    if (fa) LY.fixed[kb] = fa; else delete LY.fixed[kb];
+  }
   /* F-03：落位过冲脉冲 —— 交换与无效回退都会走本函数，所以两格都会弹一下 */
   S.pops[r1 * COLS + c1] = 1;
   S.pops[r2 * COLS + c2] = 1;
@@ -2801,6 +2812,7 @@ function reshuffle() {
     }
     S.layerWarn = { reason: String((lastErr && lastErr.message) || lastErr), at: S.elapsed };
   }
+  lyRebuildCells(); /* v0.98.30：洗牌后标记跟着新盘面重布，避免「新食材落地被冻」 */
   fillVis();
   S.floats.push({ x: W / 2, y: BOARD_Y + 200, text: '重新洗牌', color: '#FFE082', t: 0 });
 }
@@ -4116,6 +4128,26 @@ function lyCardOf(layers) {
   return null;
 }
 
+/* v0.98.30：重排/洗牌后按 layers 重布 cell 层标记（冻的是食材——洗牌后旧位置的罩必须清掉） */
+function lyRebuildCells() {
+  if (!LY.on) return;
+  LY.cell = {}; LY.fixed = {};
+  const CL = LY.layers && LY.layers.cell;
+  if (CL) {
+    const fr = lyCellCoords(CL.freeze);
+    for (let i = 0; i < fr.length; i++) {
+      const k = keyOf(fr[i][0], fr[i][1]);
+      LY.cell[k] = { tag: 'freeze', hp: 2 }; LY.fixed[k] = true;
+    }
+    const ch = lyCellCoords(CL.chain);
+    for (let i = 0; i < ch.length; i++) {
+      const k = keyOf(ch[i][0], ch[i][1]);
+      LY.cell[k] = { tag: 'chain', hp: 1 }; LY.fixed[k] = true;
+    }
+  }
+  LY.hasFixed = Object.keys(LY.fixed).length > 0;
+}
+
 function lyInstall(layers) {
   LY.on = false; LY.layers = layers || null; LY.card = lyCardOf(layers);
   LY.cell = {}; LY.fixed = {}; LY.hasFixed = false;
@@ -4485,6 +4517,10 @@ function lyDropFill() {
           v[write][c] = v[rr][c];
           v[rr][c] = { dx: 0, dy: 0, s: 1, sTarget: 1 };
           v[write][c].dy = (rr - write) * CELL;
+          /* v0.98.30：标记随食材下落 */
+          const kw = keyOf(write, c), kr = keyOf(rr, c);
+          if (LY.cell[kr]) { LY.cell[kw] = LY.cell[kr]; delete LY.cell[kr]; }
+          if (LY.fixed[kr]) { LY.fixed[kw] = LY.fixed[kr]; delete LY.fixed[kr]; }
           if (S.sp && S.sp[rr]) {
             S.sp[write][c] = S.sp[rr][c]; S.sp[rr][c] = SP.NONE;
             S.spMeta[write][c] = S.spMeta[rr][c]; S.spMeta[rr][c] = null;
@@ -4495,6 +4531,7 @@ function lyDropFill() {
       for (let rr = write; rr >= seg; rr--) {
         if (fixed[keyOf(rr, c)]) continue;
         g[rr][c] = randInt(TYPES);
+        delete LY.cell[keyOf(rr, c)]; delete LY.fixed[keyOf(rr, c)]; /* v0.98.30：新食材不继承冻结 */
         v[rr][c] = { dx: 0, dy: -(rr + 1) * CELL, s: 1, sTarget: 1 };
         if (S.sp) { S.sp[rr][c] = SP.NONE; S.spMeta[rr][c] = null; }
       }
