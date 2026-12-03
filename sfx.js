@@ -1,5 +1,5 @@
 /* ============================================================
- * 爆单骑手 · 音效骨架（零素材 WebAudio 合成，P0 F-01）
+ * 爆单外卖员 · 音效骨架（零素材 WebAudio 合成，P0 F-01）
  * 普通脚本（不是 ES module）：
  *   - 浏览器：web/index.html 在 game.js 之前引入本文件
  *   - 小游戏：tools/minigame/build.js 按 HTML 顺序拼进 bundle 函数体，

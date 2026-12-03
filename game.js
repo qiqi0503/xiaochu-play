@@ -1,5 +1,5 @@
 /* ============================================================
- * 爆单骑手 · 核心循环灰盒 V0.9
+ * 爆单外卖员 · 核心循环灰盒 V0.9
  * 7×7 三消 + 3 槽订单 + 30 秒保温条 + 备餐库存
  * 单文件 Canvas 2D，设计分辨率 1080×1920
  * ============================================================ */
@@ -234,7 +234,7 @@ const PRESS_LONG = 0.6; /* A5：体力反馈开关，静音钮左侧 */
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 let viewScale = 1;
-const VER = 'v0.98.39'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
+const VER = 'v0.98.40'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
 const AUTO = new URLSearchParams(location.search).get('auto') === '1';
 
 /* ---------------- V0.95 Mode B：输入路由与关卡配置（骨架） ---------------- */
@@ -6407,7 +6407,7 @@ function drawHome() {
   ctx.save();
   ctx.shadowColor = 'rgba(255,193,7,0.45)';
   ctx.shadowBlur = 26;
-  drawSpaced('爆单骑手', W / 2, 246, 96, C.gold, 6);
+  drawSpaced('爆单外卖员', W / 2, 246, 96, C.gold, 6);
   ctx.restore();
   /* H2 英文副标（字距 11，72%） */
   drawSpaced('RUSH ORDER', W / 2, 302, 26, 'rgba(201,212,230,0.88)', 11);
@@ -7293,7 +7293,7 @@ function drawStationScene() {
     [has('goldSign') ? 0.20 : 0.26, 0.10],
     has('goldSign') ? '#FFE7A0' : SCENE_C.signBg);
   strokeRR(G.sign.x, G.sign.y, G.sign.w, G.sign.h, 12, has('goldSign') ? '#FFD24A' : 'rgba(255,210,74,' + glow.toFixed(2) + ')', has('goldSign') ? 4 : 2);
-  txt('爆单骑手', 510, G.signTxtY, 28, has('goldSign') ? '#3A2A10' : SCENE_C.signTxt, 'center', 'bold');
+  txt('爆单外卖员', 510, G.signTxtY, 28, has('goldSign') ? '#3A2A10' : SCENE_C.signTxt, 'center', 'bold');
   if (has('crown')) {
     ctx.fillStyle = '#FFD24A';
     ctx.beginPath(); ctx.moveTo(500, G.crown.y); ctx.lineTo(512, G.crown.y + 22); ctx.lineTo(524, G.crown.y + 6); ctx.lineTo(536, G.crown.y + 22); ctx.lineTo(548, G.crown.y); ctx.lineTo(540, G.crown.y + 26); ctx.lineTo(508, G.crown.y + 26); ctx.closePath(); ctx.fill();
