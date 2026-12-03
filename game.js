@@ -234,7 +234,7 @@ const PRESS_LONG = 0.6; /* A5：体力反馈开关，静音钮左侧 */
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 let viewScale = 1;
-const VER = 'v0.98.32'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
+const VER = 'v0.98.33'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
 const AUTO = new URLSearchParams(location.search).get('auto') === '1';
 
 /* ---------------- V0.95 Mode B：输入路由与关卡配置（骨架） ---------------- */
@@ -2744,7 +2744,19 @@ async function resolve(swap, spSwap) {
     sfxClear(runLen || longestRun(cells), chain);
     if (chain >= 2) { S.combo = chain; S.comboT = COMBO_T; }
     /* R17-1：有特殊块触发时走波形过程感；额外时长用 spFxFreeze 冻结，游戏时间成本仍 210ms */
-    const fx = (exp.triggered > 0 && SPECIAL_ON) ? buildSpFxWaves(clearSet, swap) : null;
+    /* v0.98.33：判据从「expandClear 计到过特殊块」改为「清场集合里存在特殊块」——
+     * 主动交换彩虹时 specialSwapClear 会把彩虹自身写进 skip，expandClear 不再计数，
+     * 老判据 exp.triggered===0 让单彩虹/双彩虹整场无波形（火箭/扫楼不受影响）。
+     * buildSpFxWaves 内部自扫 srcs、无特殊块时返回 null，普通三连不会因此多出波形。 */
+    let hasSpCell = false;
+    if (SPECIAL_ON) {
+      clearSet.forEach(function (k) {
+        if (hasSpCell) return;
+        const hrc = keyRC(k);
+        if (S.sp[hrc[0]][hrc[1]] !== SP.NONE) hasSpCell = true;
+      });
+    }
+    const fx = hasSpCell ? buildSpFxWaves(clearSet, swap) : null;
     if (fx) {
       S.spFx = fx;
       S.spFxDur = fx.dur;
