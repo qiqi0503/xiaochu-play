@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>爆单外卖员 · 版本管理</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0a101c;color:#e8edf7;font:15px/1.62 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+background-image:radial-gradient(900px 420px at 10% -8%,rgba(255,210,74,.10),transparent 70%),radial-gradient(700px 360px at 96% 2%,rgba(106,169,255,.10),transparent 70%)}
+.wrap{max-width:920px;margin:0 auto;padding:26px 18px 70px}
+h1{font-size:25px;margin:0 0 4px;letter-spacing:1px}
+.cur{background:#ffd24a;color:#241a00;font-weight:700;border-radius:6px;padding:2px 8px;font-size:13px;margin-left:8px}
+.sub{color:#8a93a6;font-size:13px}
+.nav{margin:10px 0 0;font-size:13px}
+.nav a{color:#6aa9ff;text-decoration:none;margin-right:14px}
+.rule{margin:18px 0 22px;padding:12px 16px;border-radius:12px;border:1px dashed #4a3d18;background:#161a12;
+color:#c9d2e0;font-size:13px}
+.rule b{color:#ffd24a}
+.stats{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:#8a93a6;margin-bottom:18px}
+.stats b{color:#e8edf7;font-size:16px}
+.ver{border:1px solid #24304a;border-left:4px solid #3ecf8e;border-radius:12px;padding:14px 16px;margin-bottom:14px;background:#101827}
+.ver.plan{border-left-color:#ffd24a;background:#151a20}
+.vhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.vnum{font-size:18px;font-weight:800;letter-spacing:.5px;color:#fff}
+.plan .vnum{color:#ffd24a}
+.vdate{font-size:12px;color:#8a93a6}
+.vphase{font-size:11.5px;padding:1px 8px;border-radius:99px;border:1px solid #3a4a6a;color:#9fb0c9}
+.vstate{font-size:11.5px;padding:1px 8px;border-radius:99px;border:1px solid #ffd24a;color:#ffd24a;margin-left:auto}
+.vstate.ok{border-color:#3ecf8e;color:#3ecf8e}
+.vgoal{margin:9px 0 7px;font-size:14px;color:#dbe4f2}
+.vgoal b{color:#7d8798;font-weight:400}
+.vitems{list-style:none;padding:0;margin:0 0 6px}
+.vitems li{position:relative;padding:3px 0 3px 16px;font-size:13.5px;color:#bcc7d9}
+.vitems li:before{content:"·";position:absolute;left:4px;color:#6aa7ff}
+.vproof{margin:8px 0 0;padding-top:7px;border-top:1px dashed #24304a;font-size:12px;color:#7d8798}
+footer{margin-top:30px;font-size:12px;color:#5b6478;line-height:1.9}
+</style></head><body><div class="wrap">
+<h1>版本管理<span class="cur">v0.98.40</span></h1>
+<div class="sub">爆单外卖员 · 每一版的目标（体验方向）与内容（开发清单）</div>
+<div class="nav"><a href="./index.html">← 回到开发看板</a></div>
+<div class="rule"><b>新增一版：</b>在 <code>_board/versions.json</code> 的 <code>versions</code> 数组最前面加一条
+（<code>ver / date / phase / goal / items / proof</code>），然后跑 <code>node _tools/gen_versions.mjs</code>，本页即刷新。</div>
+<div class="stats"><span>版本数 <b>15</b></span><span>已发布 <b>14</b></span><span>计划中 <b>1</b></span><span>更新 <b>2026-12-04 03:40</b></span></div>
+<article class="ver plan">
+      <div class="vhead">
+        <span class="vnum">v1.2 候选</span>
+        <span class="vdate">待定</span>
+        <span class="vphase">V1.2 内容扩展</span>
+        <span class="vstate">未发布</span>
+      </div>
+      <p class="vgoal"><b>这一版想让玩家感觉到：</b>等你定：先按试玩反馈挑方向，不凭感觉堆内容</p>
+      <ul class="vitems"><li>V1.2 六机制挑 2–3 个（餐盒 / 油渍 / 墙 / 顾客潮 / 断供 / 骑手技能）</li><li>站点功能树（口碑 / 顾客池 / 装修）</li><li>关卡扩建 L17–L20</li><li>真机四项与备案收尾优先于以上内容</li></ul>
+      <p class="vproof">证据 / 结果：未开工</p>
+    </article><article class="ver ">
+      <div class="vhead">
+        <span class="vnum">v0.98.40</span>
+        <span class="vdate">2026-12-03</span>
+        <span class="vphase">V1.0 收尾 · 备案</span>
+        <span class="vstate ok">已发布</span>
+      </div>
+      <p class="vgoal"><b>这一版想让玩家感觉到：</b>玩家看到的游戏名，和注册名是同一个（备案要求截图里有名字）</p>
+      <ul class="vitems"><li>游戏内标题统一改成「爆单外卖员」：主界面大标题 + 站点招牌 + 页面 title</li><li>版本号与水印、构建产物同步升版</li><li>部署到 GitHub Pages，五张备案截图重出（含游戏名那张进首页）</li></ul>
+      <p class="vproof">证据 / 结果：sha 1ba46e66、totalBytes 397,958、build 自检 27/27、已上线</p>
+    </article><article class="ver ">
+      <div class="vhead">
+        <span class="vnum">v0.98.39</span>
+        <span class="vdate">2026-12-03</span>
+        <span class="vphase">特殊块反馈</span>
+        <span class="vstate ok">已发布</span>
+      </div>
+      <p class="vgoal"><b>这一版想让玩家感觉到：</b>特殊块被消除那一刻，格子要「更亮更艳」，不能像蒙了一层土</p>
+      <ul class="vitems"><li>点亮格改加法混合：globalCompositeOperation = 'lighter' + 暖白 #FFE9B0 + alpha 0.28</li><li>画完立刻还原 source-over，金色 4px 描边保留，删掉多余内发光层</li><li>前两版（金色覆盖 / 白色覆盖）都失败：覆盖式 alpha 等于向目标色插值，必然降饱和</li></ul>
+      <p class="vproof">证据 / 结果：_probe/shots/v09839-lit-t195.png：点亮格披萨亮黄 vs 未点亮暗黄橙，面碗仍鲜红；special_fx 32/32</p>
+    </article><article class="ver ">
+      <div class="vhead">
+        <span class="vnum">v0.98.36</span>
+        <span class="vdate">2026-12-03</span>
+        <span class="vphase">特殊块反馈</span>
+        <span class="vstate ok">已发布</span>
+      </div>
+      <p class="vgoal"><b>这一版想让玩家感觉到：</b>先亮再炸：白闪别盖住刚亮的格子，整段节奏给够</p>
+      <ul class="vitems"><li>白闪时长 0.12s→0.06s、alpha 0.35→0.28（衰减分母同步）</li><li>点亮格起点 80→110ms（等白闪退净）、总时长 340→420ms</li><li>gift 金环终于可见：两个金环 + 「扫楼！」飘字</li></ul>
+      <p class="vproof">证据 / 结果：v09836-lit-t155.png / -t200.png</p>
+    </article><article class="ver ">
+      <div class="vhead">
+        <span class="vnum">v0.98.35</span>
+        <span class="vdate">2026-12-03</span>
+        <span class="vphase">特殊块反馈</span>
+        <span class="vstate ok">已发布</span>
+      </div>
+      <p class="vgoal"><b>这一版想让玩家感觉到：</b>特殊块用完要有「屏幕级」反馈，和普通三连区分开</p>
+      <ul class="vitems"><li>全屏反馈判据统一到 hasSpCell：单彩虹 / 双彩虹也吃白闪 + 屏抖 + 震动</li><li>点亮格 alpha 0.32→0.55、gift 主环 0.35→0.75 且线宽 3→6px、rainbowAll 加中心扩散白环</li><li>3 条新断言（单彩虹必闪、必抖、普通三连不闪）</li></ul>
+      <p class="vproof">证据 / 结果：special_fx_check 32/32</p>
+    </article><article class="ver ">
+      <div class="vhead">
+        <span class="vnum">v0.98.34</span>
+        <span class="vdate">2026-12-03</span>
+        <span class="vphase">特殊块反馈</span>
+        <span class="vstate ok">已发布</span>
+      </div>
+      <p class="vgoal"><b>这一版想让玩家感觉到：</b>五连成型那一下要有声音</p>
+      <ul class="vitems"><li>五连彩虹生成时补音效（落位弹起 + 飘字「团购大单！」本来就有）</li><li>实测提醒：这一版只补了「生成」的声音，不是「消除」的反馈</li></ul>
+      <p class="vproof">证据 / 结果：已上线（后被 .35 修正方向）</p>
+    </article><article class="ver ">
+      <div class="vhead">
+        <span class="vnum">v0.98.33</span>
+        <span class="vdate">2026-12-03</span>
+        <span class="vphase">特殊块反馈</span>
+        <span class="vstate ok">已发布</span>
+      </div>
+      <p class="vgoal"><b>这一版想让玩家感觉到：</b>修掉「特殊块消了没反应」的判据漏洞</p>
+      <ul class="vitems"><li>FX 判据改为扫 clearSet 里的特殊格（hasSpCell），不再只看 exp.triggered</li><li>单彩虹 → 目标格那一色的全部格子消除（不是全盘）</li></ul>
+      <p class="vproof">证据 / 结果：special_fx_check 28/29 → 后补齐</p>
+    </article><article class="ver ">
+      <div class="vhead">
+        <span class="vnum">v0.98.9 – v0.98.11</span>
+        <span class="vdate">2026-12-02</span>
+        <span class="vphase">V1.1 · 站点场景</span>
+        <span class="vstate ok">已发布</span>
+      </div>
+      <p class="vgoal"><b>这一版想让玩家感觉到：</b>站点要像一家真的店：门、招牌、备餐台、骑手剪影都分得清</p>
+      <ul class="vitems"><li>色彩版：墙对比度 1.14:1→1.68:1、窗 9.12:1、招牌文字从 0 次到 1 次</li><li>几何版：27 条坐标重排（门 / 招牌 / 台 / 剪影 / 三区）</li><li>微调：灯带 470,288,120,6、肩 rx22；预算 L5=44 / L9=57 未超、元素未删</li></ul>
+      <p class="vproof">证据 / 结果：窗 1 可见度 84%→100%</p>
+    </article><article class="ver ">
+      <div class="vhead">
+        <span class="vnum">v0.98.3 – v0.98.6</span>
+        <span class="vdate">2026-12-02</span>
+        <span class="vphase">V1.1 · 局内玩法层级</span>
+        <span class="vstate ok">已发布</span>
+      </div>
+      <p class="vgoal"><b>这一版想让玩家感觉到：</b>每关有自己的麻烦：冷冻、锁链、单行道、传送门、停电、暴雨</p>
+      <ul class="vitems"><li>六机制落地 + L11–L16 六关进关卡表 + D5 视觉三件套（触发 / 持续 / 失败都有画面）</li><li>机制必须真生效：曾出现「六关数字无机制口径」，v0.98.6 才收口</li><li>生效证据 = L13 与 L14 的 3★ 差 9.4pp</li></ul>
+      <p class="vproof">证据 / 结果：六关首通 84.3–89.3%、3★ 24.3–37.7%，全命中 70–90 / 20–40 / ≤1.2</p>
+    </article><article class="ver ">
+      <div class="vhead">
+        <span class="vnum">v0.98.0 – v0.98.2</span>
+        <span class="vdate">2026-12-02</span>
+        <span class="vphase">V1.1 · 骨架</span>
+        <span class="vstate ok">已发布</span>
+      </div>
+      <p class="vgoal"><b>这一版想让玩家感觉到：</b>给新玩法留位置，但老 10 关一个字节都不许变</p>
+      <ul class="vitems"><li>layers 字段与渲染/逻辑钩子接入，零机制时与基线等价</li><li>可解性校验拆两阶段，C2/C3 走真实开局路径（不白屏，只告警）</li><li>10 关逐字节不变 + 71 项断言</li></ul>
+      <p class="vproof">证据 / 结果：v0.98.2 终审 0 阻断</p>
+    </article><article class="ver ">
+      <div class="vhead">
+        <span class="vnum">v0.97.13 – v0.97.15</span>
+        <span class="vdate">2026-12-02</span>
+        <span class="vphase">UI 视觉</span>
+        <span class="vstate ok">已发布</span>
+      </div>
+      <p class="vgoal"><b>这一版想让玩家感觉到：</b>界面从「能用」到「像个成品」：层级、描边、卡片渐变统一</p>
+      <ul class="vitems"><li>27 号 UI 视觉规范 39 条逐项落地（结算遮罩、关卡卡三态渐变、数字描边、文字分层）</li><li>主界面重设计 + 可读性修复（入口卡图形化、按钮文案）</li><li>19 套探针 + smoke 四模式 + 1080×1920 实机截图</li></ul>
+      <p class="vproof">证据 / 结果：v0.97.15 定版，27 文档 39/39 关闭</p>
+    </article><article class="ver ">
+      <div class="vhead">
+        <span class="vnum">v0.97.0 – v0.97.4</span>
+        <span class="vdate">2026-12-02</span>
+        <span class="vphase">V1.0 · 四线落地</span>
+        <span class="vstate ok">已发布</span>
+      </div>
+      <p class="vgoal"><b>这一版想让玩家感觉到：</b>局外有事可做：赚金币、升站点、雇员工；局内难度重新配平</p>
+      <ul class="vitems"><li>局外站点 P0（金币产出/消费、升级 1–10 级）</li><li>全关重校准 + C1 尖峰难度、B4 餐洒了扩大版</li><li>V1.0 四线全部实现完毕（局外 / 道具收口 / 全关平衡 / 新玩法）</li></ul>
+      <p class="vproof">证据 / 结果：v0.97.4 = V1.0 最终包，19 套探针全绿</p>
+    </article><article class="ver ">
+      <div class="vhead">
+        <span class="vnum">v0.96.0 – v0.96.6</span>
+        <span class="vdate">2026-12-01</span>
+        <span class="vphase">道具系统</span>
+        <span class="vstate ok">已发布</span>
+      </div>
+      <p class="vgoal"><b>这一版想让玩家感觉到：</b>局内要有「手段」：快凉了能救、单太多能拒、道具要能攒</p>
+      <ul class="vitems"><li>道具条 + 保温箱 + 备用电池 + B2 临时加单</li><li>A7 拒单、道具库存化、局前装备 2 槽</li><li>A 级问题修复（A6 拖动取消长按 / B17 备餐台满 12 / D34 主界面震动 / D36 失败过渡）</li></ul>
+      <p class="vproof">证据 / 结果：R9a–R11 收口</p>
+    </article><article class="ver ">
+      <div class="vhead">
+        <span class="vnum">v0.95.0 – v0.95.7</span>
+        <span class="vdate">2026-12-01</span>
+        <span class="vphase">玩法骨架</span>
+        <span class="vstate ok">已发布</span>
+      </div>
+      <p class="vgoal"><b>这一版想让玩家感觉到：</b>两种模式都能从头玩到尾，反馈不缺</p>
+      <ul class="vitems"><li>Mode A 每日高峰 + Mode B 10 关骨架 + 三屏结构</li><li>局内反馈补齐（R4）、数值填装（R5）、特殊块（R6）、三关步数补偿（R7）</li></ul>
+      <p class="vproof">证据 / 结果：V0.95 目标达成（v0.95.7）</p>
+    </article><article class="ver ">
+      <div class="vhead">
+        <span class="vnum">v0.9</span>
+        <span class="vdate">2026-12-01 前</span>
+        <span class="vphase">灰盒验证</span>
+        <span class="vstate ok">已发布</span>
+      </div>
+      <p class="vgoal"><b>这一版想让玩家感觉到：</b>先确认这套玩法成立：交换 → 消除 → 订单 → 送达，一条链能跑通</p>
+      <ul class="vitems"><li>7×7 棋盘 + 拖拽交换 + 三消与特殊块</li><li>订单卡 + 保温条 + 步数限制 + 结算</li><li>?auto=1 自动演示用于快速验收</li></ul>
+      <p class="vproof">证据 / 结果：灰盒可玩，进入 V0.95 骨架</p>
+    </article>
+<footer>数据源 <code>_board/versions.json</code> · 生成器 <code>_tools/gen_versions.mjs</code>。<br>
+更细的逐版记录（每一轮的派工与验收）在项目台账 <code>xiaochu-ledger-memory/LEDGER.md</code> 与归档里。</footer>
+</div></body></html>
