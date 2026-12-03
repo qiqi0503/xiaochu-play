@@ -1,92 +1,229 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>爆单外卖员 · 版本管理</title>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>版本管理 · 爆单外卖员</title>
 <style>
-:root{color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:#0a101c;color:#e8edf7;font:15px/1.62 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
-background-image:radial-gradient(900px 420px at 10% -8%,rgba(255,210,74,.10),transparent 70%),radial-gradient(700px 360px at 96% 2%,rgba(106,169,255,.10),transparent 70%)}
-.wrap{max-width:920px;margin:0 auto;padding:26px 18px 70px}
-h1{font-size:25px;margin:0 0 4px;letter-spacing:1px}
-.cur{background:#ffd24a;color:#241a00;font-weight:700;border-radius:6px;padding:2px 8px;font-size:13px;margin-left:8px}
-.sub{color:#8a93a6;font-size:13px}
-.nav{margin:10px 0 0;font-size:13px}
-.nav a{color:#6aa9ff;text-decoration:none;margin-right:14px}
-.rule{margin:18px 0 22px;padding:12px 16px;border-radius:12px;border:1px dashed #4a3d18;background:#161a12;
-color:#c9d2e0;font-size:13px}
-.rule b{color:#ffd24a}
-.stats{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:#8a93a6;margin-bottom:18px}
-.stats b{color:#e8edf7;font-size:16px}
-.ver{border:1px solid #24304a;border-left:4px solid #3ecf8e;border-radius:12px;padding:14px 16px;margin-bottom:14px;background:#101827}
-.ver.plan{border-left-color:#ffd24a;background:#151a20}
+body{margin:0;padding:22px 18px 60px;background:#0d1120;color:#e6ebf5;font:14px/1.65 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{width:100%;max-width:980px;margin:0 auto}
+.h1{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.h1 h1{margin:0;font-size:22px;letter-spacing:.5px}
+.chip{font-size:12px;padding:2px 8px;border-radius:999px;background:#1c2a45;color:#8fb6ff;border:1px solid #2b3d5e;font-variant-numeric:tabular-nums}
+.sub{color:#8a93a6;font-size:13px;margin:4px 0 2px}
+.back{display:inline-block;margin:8px 0 14px;color:#6aa9ff;text-decoration:none;font-size:13px}
+.back:hover{text-decoration:underline}
+.rule{background:#121a2b;border:1px solid #22304a;border-left:3px solid #ffb020;border-radius:8px;padding:10px 14px;color:#a9b6cc;font-size:13px;margin:0 0 14px}
+.rule code{background:#0b1220;border:1px solid #233049;border-radius:4px;padding:1px 5px;font-size:12px;color:#9fc4ff}
+.stats{color:#8a93a6;font-size:12px;margin:0 0 16px}
+.card{background:#111a2b;border:1px solid #1f2c44;border-radius:12px;padding:14px 16px;margin:0 0 14px}
+.card.s-ship{border-left:3px solid #3fd08a}
+.card.s-plan{border-left:3px solid #ffb020}
 .vhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.vnum{font-size:18px;font-weight:800;letter-spacing:.5px;color:#fff}
-.plan .vnum{color:#ffd24a}
+.vnum{font-size:17px;font-weight:700;color:#fff;letter-spacing:.3px}
 .vcode{font-size:12px;color:#6aa9ff;font-variant-numeric:tabular-nums}
 .vdate{font-size:12px;color:#8a93a6}
-.vphase{font-size:11.5px;padding:1px 8px;border-radius:99px;border:1px solid #3a4a6a;color:#9fb0c9}
-.vstate{font-size:11.5px;padding:1px 8px;border-radius:99px;border:1px solid #ffd24a;color:#ffd24a;margin-left:auto}
-.vstate.ok{border-color:#3ecf8e;color:#3ecf8e}
-.vgoal{margin:9px 0 7px;font-size:14px;color:#dbe4f2}
-.vgoal b{color:#7d8798;font-weight:400}
-.vitems{list-style:none;padding:0;margin:0 0 6px}
-.vitems li{position:relative;padding:3px 0 3px 16px;font-size:13.5px;color:#bcc7d9}
-.vitems li:before{content:"·";position:absolute;left:4px;color:#6aa7ff}
+.badge{margin-left:auto;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid}
+.badge.ok{color:#5fe0a3;border-color:#28604a;background:#0f2b21}
+.badge.plan{color:#ffc45c;border-color:#5c4818;background:#2a2110}
+.goal{margin:8px 0 12px;color:#dfe7f5;font-size:13.5px;padding-left:10px;border-left:2px solid #2b3d5e}
+.sys{margin:0 0 12px}
+.syshead{display:flex;align-items:center;gap:10px}
+.sysname{font-size:13px;font-weight:600;color:#ffd488;min-width:112px}
+.note{font-size:11px;color:#7b869c;margin-left:2px}
+.bar{flex:1;height:5px;background:#0b1220;border-radius:3px;overflow:hidden;border:1px solid #1b2740}
+.bar i{display:block;height:100%;border-radius:3px}
+.pct{font-size:12px;font-variant-numeric:tabular-nums;min-width:38px;text-align:right}
+.vitems{margin:6px 0 0;padding-left:16px;list-style:none;color:#c6d0e2;font-size:13px}
+.vitems li{position:relative;margin:3px 0;padding-left:6px}
+.vitems li:before{content:"·";position:absolute;left:-8px;color:#6aa7ff}
 .vs{display:inline-block;font-size:11px;padding:0 5px;margin-right:7px;border-radius:4px;background:#1b2740;color:#8fa8cf;border:1px solid #2c3d5e}
-.vproof{margin:8px 0 0;padding-top:7px;border-top:1px dashed #24304a;font-size:12px;color:#7d8798}
-footer{margin-top:30px;font-size:12px;color:#5b6478;line-height:1.9}
+.proof{margin-top:10px;padding-top:9px;border-top:1px dashed #22304a;color:#9fb0c9;font-size:12.5px}
+.proof b{color:#7fd7a8;font-weight:600}
+.foot{margin-top:18px;color:#6b7488;font-size:12px;line-height:1.7}
+.foot code{color:#8fa8cf}
 </style></head><body><div class="wrap">
-<h1>版本管理<span class="cur">v0.98.40</span></h1>
-<div class="sub">爆单外卖员 · 里程碑版本的目标（体验方向）与内容（含小版本批次）</div>
-<div class="nav"><a href="./index.html">← 回到开发看板</a></div>
-<div class="rule"><b>口径：</b>本页只列<b>里程碑版本</b>；小版本（v0.98.33 这类）不单独成卡，归到所属大版本的「开发内容」里。<br>新增里程碑：在 <code>_board/versions.json</code> 的 <code>versions</code> 最前面加一条，跑 <code>node _tools/gen_versions.mjs</code>。</div>
-<div class="stats"><span>版本数 <b>4</b></span><span>已发布 <b>3</b></span><span>计划中 <b>1</b></span><span>更新 <b>2026-12-04 03:36</b></span></div>
-<article class="ver plan">
-      <div class="vhead">
-        <span class="vnum">V1.2 内容扩展</span>
-        <span class="vcode">未开始</span>
-        <span class="vdate">待定</span>
-        
-        <span class="vstate">未发布</span>
+  <div class="h1"><h1>版本管理</h1><span class="chip">v0.98.40</span></div>
+  <div class="sub">爆单外卖员 · 里程碑版本的目标 / 按系统分组的内容与进度</div>
+  <a class="back" href="index.html">← 回到开发看板</a>
+  <div class="rule"><b>口径：</b>只列<b>里程碑版本</b>（V0.95 / V1.0 / V1.1 / V1.2 …）；小版本不单独成卡，归到所属大版本对应<b>系统</b>下。<b>百分比</b> = 该系统在本版本规划内的完成度。<br>新增里程碑：在 <code>_board/versions.json</code> 的 <code>versions</code> 最前面加一条，跑 <code>node _tools/gen_versions.mjs</code>。</div>
+  <div class="stats">版本数 4 · 已发布 3 · 计划中 1 · 更新 2026-12-04 03:36</div>
+  
+  <div class="card s-plan">
+    <div class="vhead">
+      <span class="vnum">V1.2 内容扩展</span>
+      <span class="vcode">未开始</span>
+      <span class="vdate">待定</span>
+      <span class="badge plan">未发布</span>
+    </div>
+    <div class="goal">这一版想让玩家感觉到：按试玩反馈补内容，而不是凭感觉堆；先确认这游戏值得加厚</div>
+    <div class="systems">
+      <div class="sys">
+        <div class="syshead">
+          <span class="sysname">关卡与机制</span>
+          <span class="bar"><i style="width:0%;background:#4a5468"></i></span>
+          <span class="pct" style="color:#4a5468">0%</span>
+        </div>
+        <ul class="vitems"><li>V1.2 六机制挑 2–3 个：餐盒 / 油渍 / 墙 / 顾客潮 / 断供 / 骑手技能</li><li>关卡扩建 L17–L20（每层 ≤2 种机制、单关机制总数 ≤4）</li></ul>
       </div>
-      <p class="vgoal"><b>这一版想让玩家感觉到：</b>按试玩反馈补内容，而不是凭感觉堆；先确认这游戏值得加厚</p>
-      <ul class="vitems"><li>V1.2 六机制挑 2–3 个：餐盒 / 油渍 / 墙 / 顾客潮 / 断供 / 骑手技能</li><li>站点功能树：口碑 / 顾客池 / 装修皮肤</li><li>关卡扩建 L17–L20（每层 ≤2 种机制、单关机制总数 ≤4）</li><li>前置：真机四项 + 备案收尾 + 5–10 人试玩（Go 条件 ≥3 人主动放弃订单）</li></ul>
-      <p class="vproof">证据 / 结果：未开工</p>
-    </article><article class="ver ">
-      <div class="vhead">
-        <span class="vnum">V1.1 局内玩法层级</span>
-        <span class="vcode">v0.97.13 → v0.98.40</span>
-        <span class="vdate">2026-12-02 ~ 2026-12-03</span>
-        
-        <span class="vstate ok">已发布</span>
+      <div class="sys">
+        <div class="syshead">
+          <span class="sysname">局外站点经营</span>
+          <span class="bar"><i style="width:0%;background:#4a5468"></i></span>
+          <span class="pct" style="color:#4a5468">0%</span>
+        </div>
+        <ul class="vitems"><li>站点功能树：口碑 / 顾客池 / 装修皮肤</li></ul>
       </div>
-      <p class="vgoal"><b>这一版想让玩家感觉到：</b>每关有自己的麻烦（六种机制），用完特殊块那一下必须爽；界面从「能用」到「像个成品」</p>
-      <ul class="vitems"><li><span class="vs">v0.97.13–.15</span>UI 视觉规范 39 条逐项落地（结算遮罩、关卡卡三态渐变、数字描边、文字分层）+ 主界面重设计</li><li><span class="vs">v0.98.0–.2</span>`layers` 字段与钩子接入（零机制时与基线等价）；可解性校验拆两阶段走真实开局路径；老 10 关逐字节不变</li><li><span class="vs">v0.98.3–.6</span>六机制落地：冷冻 / 锁链 / 单行道 / 传送门 / 停电 / 暴雨 + L11–L16 六关 + D5 视觉三件套</li><li><span class="vs">v0.98.7–.11</span>门禁包（B2 真证据 / C1 卡图 / r8 版本门）+ 站点场景三版：色彩版 → 几何版（27 条坐标）→ 微调</li><li><span class="vs">v0.98.33–.36</span>特殊块反馈修复：FX 判据改扫 clearSet → 五连生成音效 → 全屏白闪+屏抖统一判据 → 节奏错开（白闪 0.06s、总时长 420ms）</li><li><span class="vs">v0.98.38–.39</span>点亮格三版试错：金色覆盖（像蒙土）→ 白色覆盖（像褪色）→ 加法混合 `lighter`（成立：更亮更艳、色相不丢）</li><li><span class="vs">v0.98.40</span>游戏内标题统一「爆单外卖员」，与注册名一致，备案截图重出，部署上线</li></ul>
-      <p class="vproof">证据 / 结果：16 关首通 84.3–89.3%、3★ 24.3–37.7%；六关 L13≠L14（3★ 差 9.4pp）；special_fx 32/32；包体 388.6 KiB；线上 v0.98.40（sha 1ba46e66）</p>
-    </article><article class="ver ">
-      <div class="vhead">
-        <span class="vnum">V1.0 四线闭环</span>
-        <span class="vcode">v0.96.0 → v0.97.12</span>
-        <span class="vdate">2026-12-01 ~ 2026-12-02</span>
-        
-        <span class="vstate ok">已发布</span>
+      <div class="sys">
+        <div class="syshead">
+          <span class="sysname">前置验证</span><span class="note">（备案表单 5/8 项已填，其余未开始）</span>
+          <span class="bar"><i style="width:40%;background:#ffc45c"></i></span>
+          <span class="pct" style="color:#ffc45c">40%</span>
+        </div>
+        <ul class="vitems"><li>5–10 人试玩（Go 条件 ≥3 人主动放弃订单）—— 未开始</li><li>微信真机四项（存档 / 震动 / 广告 / 长按拖动）—— 未开始</li><li>备案表单：已填 5 项、缺场景 3 图 + 玩法 3 图 + 系统2，未提交</li></ul>
+      </div></div>
+    <div class="proof"><b>证据 / 结果：</b>未开工</div>
+  </div>
+  <div class="card s-ship">
+    <div class="vhead">
+      <span class="vnum">V1.1 局内玩法层级</span>
+      <span class="vcode">v0.97.13 → v0.98.40</span>
+      <span class="vdate">2026-12-02 ~ 2026-12-03</span>
+      <span class="badge ok">已发布</span>
+    </div>
+    <div class="goal">这一版想让玩家感觉到：每关有自己的麻烦（六种机制），用完特殊块那一下必须爽；界面从「能用」到「像个成品」</div>
+    <div class="systems">
+      <div class="sys">
+        <div class="syshead">
+          <span class="sysname">关卡与机制</span>
+          <span class="bar"><i style="width:100%;background:#3fd08a"></i></span>
+          <span class="pct" style="color:#3fd08a">100%</span>
+        </div>
+        <ul class="vitems"><li><span class="vs">v0.98.0–.2</span>`layers` 字段与钩子接入，零机制时与基线等价；可解性校验拆两阶段走真实开局路径；老 10 关逐字节不变</li><li><span class="vs">v0.98.3–.6</span>六机制落地：冷冻 / 锁链 / 单行道 / 传送门 / 停电 / 暴雨 + L11–L16 六关</li></ul>
       </div>
-      <p class="vgoal"><b>这一版想让玩家感觉到：</b>局外有事可做（赚金币、升站点、雇员工），局内有手段可用（道具、拒单、库存），难度重新配平</p>
-      <ul class="vitems"><li><span class="vs">v0.96.0–.3</span>道具条 + 保温箱 + 备用电池 + B2 临时加单；A7 拒单；道具库存化</li><li><span class="vs">v0.96.5–.6</span>局前装备 2 槽（道具局前策略）+ A 级反馈修复（拖动取消长按 / 备餐台满 12 / 主界面震动 / 失败过渡）</li><li><span class="vs">v0.97.0</span>局外站点 P0：金币产出与消费、站点升级 1–10 级、员工、每日任务</li><li><span class="vs">v0.97.1</span>全关重校准 + C1 尖峰难度（Mode B 道具×拒单×特殊块全开）</li><li><span class="vs">v0.97.2</span>B4 餐洒了扩大版 —— V1.0 四线全部实现完毕</li><li><span class="vs">v0.97.3–.4</span>09 验收清单补齐 + V1.0 最终包</li><li><span class="vs">v0.97.5–.12</span>主界面 P0 可读性（入口卡图形化、按钮文案）+ 站点场景首版与遮挡修复</li></ul>
-      <p class="vproof">证据 / 结果：19 套探针全绿；v0.97.4 = V1.0 最终包；v0.97.15 定版后 27 文档 39/39 关闭</p>
-    </article><article class="ver ">
-      <div class="vhead">
-        <span class="vnum">V0.95 玩法骨架</span>
-        <span class="vcode">v0.9 → v0.95.7</span>
-        <span class="vdate">2026-12-01</span>
-        
-        <span class="vstate ok">已发布</span>
+      <div class="sys">
+        <div class="syshead">
+          <span class="sysname">特殊块与反馈</span>
+          <span class="bar"><i style="width:100%;background:#3fd08a"></i></span>
+          <span class="pct" style="color:#3fd08a">100%</span>
+        </div>
+        <ul class="vitems"><li><span class="vs">v0.98.33–.36</span>FX 判据改扫 clearSet → 全屏白闪+屏抖统一判据 → 节奏错开（白闪 0.06s、总时长 420ms、gift 环可见）</li><li><span class="vs">v0.98.38–.39</span>点亮格三版试错，最终 `globalCompositeOperation='lighter'` 加法混合（更亮更艳、色相不丢）</li></ul>
       </div>
-      <p class="vgoal"><b>这一版想让玩家感觉到：</b>先确认这套玩法成立：交换 → 消除 → 订单 → 送达一条链能跑通，两种模式都从头玩到尾</p>
-      <ul class="vitems"><li><span class="vs">v0.9</span>灰盒：7×7 棋盘 + 拖拽交换 + 三消与特殊块 + 订单卡 + 保温条 + 步数限制 + 结算</li><li><span class="vs">v0.95.0–.1</span>Mode B 十关骨架 + 第二轮修正</li><li><span class="vs">v0.95.2</span>三屏结构（标题 / 选关 / 局内）</li><li><span class="vs">v0.95.3</span>局内反馈补齐（R4）：消除、连击、订单、凉单的即时反馈</li><li><span class="vs">v0.95.4</span>数值填装（R5）：步数、订单、保温时长按 02 数值表落地</li><li><span class="vs">v0.95.5</span>特殊块（R6）：火箭 / 炸弹 / 彩虹与生成率</li><li><span class="vs">v0.95.6–.7</span>三关步数补偿（R7）+ V0.95 目标达成收口</li></ul>
-      <p class="vproof">证据 / 结果：V0.95 目标达成（v0.95.7）</p>
-    </article>
-<footer>数据源 <code>_board/versions.json</code> · 生成器 <code>_tools/gen_versions.mjs</code>。<br>
-更细的逐版记录（每一轮的派工与验收）在项目台账 <code>xiaochu-ledger-memory/LEDGER.md</code> 与归档里。</footer>
+      <div class="sys">
+        <div class="syshead">
+          <span class="sysname">UI 与视觉</span>
+          <span class="bar"><i style="width:100%;background:#3fd08a"></i></span>
+          <span class="pct" style="color:#3fd08a">100%</span>
+        </div>
+        <ul class="vitems"><li><span class="vs">v0.97.13–.15</span>UI 视觉规范 39 条逐项落地 + 主界面重设计</li><li><span class="vs">v0.98.9–.11</span>站点场景三版：色彩版 → 几何版（27 条坐标）→ 微调</li></ul>
+      </div>
+      <div class="sys">
+        <div class="syshead">
+          <span class="sysname">门禁与回归</span>
+          <span class="bar"><i style="width:100%;background:#3fd08a"></i></span>
+          <span class="pct" style="color:#3fd08a">100%</span>
+        </div>
+        <ul class="vitems"><li><span class="vs">v0.98.7–.8</span>门禁包：B2 真证据 / C1 卡图 / r8 版本门</li></ul>
+      </div>
+      <div class="sys">
+        <div class="syshead">
+          <span class="sysname">平台与部署</span>
+          <span class="bar"><i style="width:100%;background:#3fd08a"></i></span>
+          <span class="pct" style="color:#3fd08a">100%</span>
+        </div>
+        <ul class="vitems"><li><span class="vs">v0.98.40</span>游戏内标题统一「爆单外卖员」（与注册名一致）+ 备案截图重出 + 部署上线</li></ul>
+      </div></div>
+    <div class="proof"><b>证据 / 结果：</b>16 关首通 84.3–89.3%、3★ 24.3–37.7%；L13≠L14（3★ 差 9.4pp）；special_fx 32/32；包体 388.6 KiB；线上 v0.98.40（sha 1ba46e66）</div>
+  </div>
+  <div class="card s-ship">
+    <div class="vhead">
+      <span class="vnum">V1.0 四线闭环</span>
+      <span class="vcode">v0.96.0 → v0.97.12</span>
+      <span class="vdate">2026-12-01 ~ 2026-12-02</span>
+      <span class="badge ok">已发布</span>
+    </div>
+    <div class="goal">这一版想让玩家感觉到：局外有事可做（赚金币、升站点、雇员工），局内有手段可用（道具、拒单、库存），难度重新配平</div>
+    <div class="systems">
+      <div class="sys">
+        <div class="syshead">
+          <span class="sysname">道具系统</span>
+          <span class="bar"><i style="width:100%;background:#3fd08a"></i></span>
+          <span class="pct" style="color:#3fd08a">100%</span>
+        </div>
+        <ul class="vitems"><li><span class="vs">v0.96.0–.3</span>道具条 + 保温箱 + 备用电池 + B2 临时加单；A7 拒单；道具库存化</li><li><span class="vs">v0.96.5–.6</span>局前装备 2 槽 + A 级反馈修复（拖动取消长按 / 备餐台满 12 / 主界面震动 / 失败过渡）</li></ul>
+      </div>
+      <div class="sys">
+        <div class="syshead">
+          <span class="sysname">局外站点经营</span>
+          <span class="bar"><i style="width:100%;background:#3fd08a"></i></span>
+          <span class="pct" style="color:#3fd08a">100%</span>
+        </div>
+        <ul class="vitems"><li><span class="vs">v0.97.0</span>金币产出与消费、站点升级 1–10 级、员工、每日任务</li></ul>
+      </div>
+      <div class="sys">
+        <div class="syshead">
+          <span class="sysname">关卡与平衡</span>
+          <span class="bar"><i style="width:100%;background:#3fd08a"></i></span>
+          <span class="pct" style="color:#3fd08a">100%</span>
+        </div>
+        <ul class="vitems"><li><span class="vs">v0.97.1</span>全关重校准 + C1 尖峰难度（Mode B 道具×拒单×特殊块全开）</li><li><span class="vs">v0.97.2</span>B4 餐洒了扩大版 —— V1.0 四线全部实现完毕</li></ul>
+      </div>
+      <div class="sys">
+        <div class="syshead">
+          <span class="sysname">界面可读性</span>
+          <span class="bar"><i style="width:100%;background:#3fd08a"></i></span>
+          <span class="pct" style="color:#3fd08a">100%</span>
+        </div>
+        <ul class="vitems"><li><span class="vs">v0.97.5–.7</span>主界面 P0：入口卡图形化、按钮文案</li><li><span class="vs">v0.97.9–.12</span>站点场景首版与遮挡修复</li></ul>
+      </div>
+      <div class="sys">
+        <div class="syshead">
+          <span class="sysname">验收与交付</span>
+          <span class="bar"><i style="width:100%;background:#3fd08a"></i></span>
+          <span class="pct" style="color:#3fd08a">100%</span>
+        </div>
+        <ul class="vitems"><li><span class="vs">v0.97.3–.4</span>09 验收清单补齐 + V1.0 最终包</li></ul>
+      </div></div>
+    <div class="proof"><b>证据 / 结果：</b>19 套探针全绿；v0.97.4 = V1.0 最终包；v0.97.15 定版后 27 文档 39/39 关闭</div>
+  </div>
+  <div class="card s-ship">
+    <div class="vhead">
+      <span class="vnum">V0.95 玩法骨架</span>
+      <span class="vcode">v0.9 → v0.95.7</span>
+      <span class="vdate">2026-12-01</span>
+      <span class="badge ok">已发布</span>
+    </div>
+    <div class="goal">这一版想让玩家感觉到：先确认这套玩法成立：交换 → 消除 → 订单 → 送达一条链能跑通，两种模式都从头玩到尾</div>
+    <div class="systems">
+      <div class="sys">
+        <div class="syshead">
+          <span class="sysname">局内核心玩法</span>
+          <span class="bar"><i style="width:100%;background:#3fd08a"></i></span>
+          <span class="pct" style="color:#3fd08a">100%</span>
+        </div>
+        <ul class="vitems"><li><span class="vs">v0.9</span>灰盒：7×7 棋盘 + 拖拽交换 + 三消与特殊块 + 订单卡 + 保温条 + 步数限制 + 结算</li></ul>
+      </div>
+      <div class="sys">
+        <div class="syshead">
+          <span class="sysname">特殊块与反馈</span>
+          <span class="bar"><i style="width:100%;background:#3fd08a"></i></span>
+          <span class="pct" style="color:#3fd08a">100%</span>
+        </div>
+        <ul class="vitems"><li><span class="vs">v0.95.3</span>局内反馈补齐（R4）：消除、连击、订单、凉单的即时反馈</li><li><span class="vs">v0.95.5</span>特殊块（R6）：火箭 / 炸弹 / 彩虹与生成率</li></ul>
+      </div>
+      <div class="sys">
+        <div class="syshead">
+          <span class="sysname">关卡与模式</span>
+          <span class="bar"><i style="width:100%;background:#3fd08a"></i></span>
+          <span class="pct" style="color:#3fd08a">100%</span>
+        </div>
+        <ul class="vitems"><li><span class="vs">v0.95.0–.1</span>Mode B 十关骨架 + 第二轮修正</li><li><span class="vs">v0.95.6–.7</span>三关步数补偿（R7）+ V0.95 目标达成收口</li></ul>
+      </div>
+      <div class="sys">
+        <div class="syshead">
+          <span class="sysname">界面与数值</span>
+          <span class="bar"><i style="width:100%;background:#3fd08a"></i></span>
+          <span class="pct" style="color:#3fd08a">100%</span>
+        </div>
+        <ul class="vitems"><li><span class="vs">v0.95.2</span>三屏结构（标题 / 选关 / 局内）</li><li><span class="vs">v0.95.4</span>数值填装（R5）：步数、订单、保温时长按 02 数值表落地</li></ul>
+      </div></div>
+    <div class="proof"><b>证据 / 结果：</b>V0.95 目标达成（v0.95.7）</div>
+  </div>
+  <div class="foot">数据源 <code>_board/versions.json</code> · 生成器 <code>_tools/gen_versions.mjs</code>。<br>更细的逐版记录（哪一轮派了谁、验了什么）在项目台账 <code>xiaochu-ledger-memory/LEDGER.md</code> 与归档里。</div>
 </div></body></html>
