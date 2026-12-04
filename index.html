@@ -1,22 +1,144 @@
 <!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>爆单外卖员 · 核心循环灰盒</title>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>爆单外卖员 · 开发看板</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #140a06; overflow: hidden; touch-action: none; }
-  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
-  canvas { display: block; touch-action: none; }
-  #ver { position: fixed; top: 8px; right: 10px; z-index: 9; pointer-events: none;
-         font: 12px/1 "Consolas", "Courier New", monospace; color: rgba(255,255,255,.42);
-         text-shadow: 0 1px 2px rgba(0,0,0,.6); }
-</style>
-</head>
-<body>
-<div id="stage"><canvas id="cv"></canvas></div>
-<div id="ver">v1.2.0 · 2026-12-04 08:30 · f3ed441f</div>
-<script src="sfx.js?v=1.2.0"></script>
-<script src="game.js?v=1.2.0"></script>
-</body>
-</html>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0a101c;color:#e8edf7;font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+background-image:radial-gradient(900px 420px at 12% -8%,rgba(255,210,74,.10),transparent 70%),radial-gradient(760px 380px at 96% 4%,rgba(106,169,255,.10),transparent 70%)}
+.wrap{max-width:920px;margin:0 auto;padding:26px 18px 70px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
+h1{font-size:26px;margin:0;letter-spacing:1px}
+.ver{background:#ffd24a;color:#241a00;font-weight:700;border-radius:6px;padding:2px 8px;font-size:13px}
+.sub{color:#8a93a6;font-size:13px}
+.meta{margin-top:8px;font-size:12.5px;color:#8a93a6}
+.meta a{color:#6aa9ff;text-decoration:none}
+.nav{margin-top:10px;font-size:13px}
+.nav a{color:#6aa9ff;text-decoration:none}
+.hero{margin:20px 0 26px;padding:18px 20px;border-radius:14px;
+border:1px solid #2a3550;background:linear-gradient(180deg,#141d31,#101828)}
+.hero .k{font-size:12px;letter-spacing:2px;color:#ffd24a}
+.hero .v{font-size:20px;font-weight:700;margin-top:6px}
+h2{font-size:16px;margin:30px 0 12px;color:#ffd24a;letter-spacing:1px}
+.phase{border:1px solid #24304a;border-left:4px solid var(--c);border-radius:12px;padding:14px 16px;margin-bottom:12px;background:#101827}
+.ph-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ph-id{width:22px;height:22px;border-radius:50%;background:var(--c);color:#0a101c;font-weight:800;font-size:12px;
+display:flex;align-items:center;justify-content:center}
+.ph-head h3{font-size:15.5px;margin:0;font-weight:700}
+.badge{font-size:11.5px;padding:1px 8px;border-radius:99px;border:1px solid var(--c);color:var(--c)}
+.prog{margin-left:auto;font-size:12px;color:#8a93a6;font-variant-numeric:tabular-nums}
+.goal{margin:8px 0 6px;color:#aab4c8;font-size:13.5px}
+.items{list-style:none;padding:0;margin:6px 0 2px}
+.items li{padding:3px 0 3px 2px;font-size:14px}
+.items b{color:var(--c);margin-right:4px}
+.i-done{color:#9fb0c9}
+.i-done b{color:#3ecf8e}
+.i-todo{color:#e8edf7}
+.accept{margin:8px 0 0;font-size:12px;color:#7d8798;border-top:1px dashed #24304a;padding-top:7px}
+.who{display:inline-block;margin-left:8px;font-size:11px;padding:0 6px;border-radius:4px;background:#2a2410;color:#ffd24a;border:1px solid #4a3d18}
+.ask{border:1px solid #4a2b2b;background:#1a1214;border-radius:12px;padding:13px 16px;margin-bottom:10px}
+.ask h4{margin:0 0 4px;font-size:14.5px;color:#ffb4b4}
+.ask p{margin:0;font-size:13px;color:#a8b0c0}
+.ask .who{margin-top:8px;background:#3a1c1c;color:#ff9a9a;border-color:#5a2a2a}
+ul.done{list-style:none;padding:0;margin:0}
+ul.done li{padding:5px 0 5px 24px;position:relative;font-size:13.5px;color:#bcc7d9;border-bottom:1px solid #182234}
+ul.done li:before{content:"✓";position:absolute;left:2px;color:#3ecf8e;font-weight:700}
+ul.tl{list-style:none;padding:0;margin:0}
+ul.tl li{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid #182234;font-size:13px}
+.tm{color:#6aa9ff;font-variant-numeric:tabular-nums;flex:0 0 78px}
+.tt{color:#b7c2d4}
+footer{margin-top:34px;font-size:12px;color:#5b6478;line-height:1.9}
+</style></head><body><div class="wrap">
+<header>
+  <h1>爆单外卖员</h1><span class="ver">v0.98.40</span>
+  <span class="sub">外卖主题消除+ · 微信小游戏</span>
+</header>
+<div class="meta">线上地址 <a href="https://qiqi0503.github.io/xiaochu-play/">https://qiqi0503.github.io/xiaochu-play/</a> · 构建 1ba46e66 · 看板更新 2026-12-04 03:35</div>
+<div class="nav"><a href="./versions.html">版本管理（每版目标与内容）→</a><a href="./acceptance.html" style="margin-left:18px">V1.2 验收报告 →</a></div>
+<div class="hero"><div class="k">现在最重要的一件事</div><div class="v">V1.2 可用版：40 关 + 每日冲分 + 无尽挑战 + 道具闭环</div></div>
+<h2>路线与进度</h2>
+<section class="phase" style="--c:#ffd24a">
+      <div class="ph-head">
+        <span class="ph-id">0</span>
+        <h3>阶段 0 · 收尾</h3>
+        <span class="badge">进行中</span>
+        <span class="prog">2/4</span>
+      </div>
+      <p class="goal">这一版稳定可玩、能给别人试</p>
+      <ul class="items"><li class="i-done"><b>✓</b> 部署 v0.98.40（游戏内标题统一「爆单外卖员」）</li><li class="i-done"><b>✓</b> 特殊块点亮格改 lighter 叠加，实测「更亮更艳」</li><li class="i-todo"><b>○</b> 微信真机四项：存档 / 震动 / 广告 / 长按拖动<span class="who">老大</span></li><li class="i-doing"><b>○</b> 备案表单（已填 5 项，缺场景 3 图 + 玩法 3 图 + 系统2）</li></ul>
+      <p class="accept">验收：真机四项全过 + 备案提交成功</p>
+    </section><section class="phase" style="--c:#6aa9ff">
+      <div class="ph-head">
+        <span class="ph-id">1</span>
+        <h3>阶段 1 · 试玩验证</h3>
+        <span class="badge">下一步</span>
+        <span class="prog">0/2</span>
+      </div>
+      <p class="goal">确认这游戏好不好玩、值不值得继续加厚</p>
+      <ul class="items"><li class="i-todo"><b>○</b> 5–10 人试玩（自己 + 朋友），记录前 3 关流失点</li><li class="i-todo"><b>○</b> Go 判据：≥3 人主动放弃订单（说明有策略空间）</li></ul>
+      <p class="accept">验收：≥3 人出现「主动放弃订单」的取舍行为</p>
+    </section><section class="phase" style="--c:#6aa9ff">
+      <div class="ph-head">
+        <span class="ph-id">2</span>
+        <h3>阶段 2 · 内容加厚</h3>
+        <span class="badge">下一步</span>
+        <span class="prog">0/3</span>
+      </div>
+      <p class="goal">按试玩反馈补内容，而不是凭感觉堆</p>
+      <ul class="items"><li class="i-todo"><b>○</b> V1.2 六机制挑 2–3 个（餐盒 / 油渍 / 墙 / 顾客潮 / 断供 / 骑手技能）</li><li class="i-todo"><b>○</b> 站点功能树（口碑 / 顾客池 / 装修）</li><li class="i-todo"><b>○</b> 关卡扩建 L17–L20（每层 ≤2 种机制）</li></ul>
+      <p class="accept">验收：每关可解性校验通过 + modeb_full N≥400 + 包体 ≤4 MiB</p>
+    </section><section class="phase" style="--c:#8a93a6">
+      <div class="ph-head">
+        <span class="ph-id">3</span>
+        <h3>阶段 3 · 变现与社交</h3>
+        <span class="badge">以后</span>
+        <span class="prog">0/3</span>
+      </div>
+      <p class="goal">有留存数据后再做变现，只卖外观不卖强度</p>
+      <ul class="items"><li class="i-todo"><b>○</b> 皮肤：站点装修 + 骑手外观（橘猫 / 黑猫）</li><li class="i-todo"><b>○</b> 激励视频扩位（限时双倍 / 复活），全部可跳过</li><li class="i-todo"><b>○</b> 排行榜：好友周榜 + 全服周榜</li></ul>
+      <p class="accept">验收：付费点只卖外观/便利；广告位全部可跳过</p>
+    </section><section class="phase" style="--c:#c96a6a">
+      <div class="ph-head">
+        <span class="ph-id">4</span>
+        <h3>阶段 4 · 提审上线</h3>
+        <span class="badge">前置未满足</span>
+        <span class="prog">0/3</span>
+      </div>
+      <p class="goal">过审、上线、拿真实用户</p>
+      <ul class="items"><li class="i-todo"><b>○</b> 备案 / 版号（需企业主体，周期 1–3 个月）<span class="who">老大</span></li><li class="i-todo"><b>○</b> 审核材料：玩法截图 + 隐私政策 + 类目说明</li><li class="i-todo"><b>○</b> 低端机性能：60fps、首包 ≤4 MiB</li></ul>
+      <p class="accept">验收：审核通过 + 首批用户数据（崩溃率 / 时长 / 留存）</p>
+    </section>
+<h2>等你拍板（6 件）</h2>
+<div class="ask">
+      <h4>undefined</h4>
+      <p>undefined</p>
+      <span class="who">Lead 自主 拍板</span>
+    </div><div class="ask">
+      <h4>微信真机四项什么时候测？</h4>
+      <p>存档 / 震动 / 广告 / 长按只能在真机验证，Lead 代做不了</p>
+      <span class="who">老大 拍板</span>
+    </div><div class="ask">
+      <h4>有没有企业主体？</h4>
+      <p>版号必须有企业主体，个人主体基本走不通；没有的话上线前是硬卡点</p>
+      <span class="who">老大 拍板</span>
+    </div><div class="ask">
+      <h4>试玩规模定多少？</h4>
+      <p>自己+5–10 人（看得细）还是直接发大群（样本多但噪声大）</p>
+      <span class="who">老大 拍板</span>
+    </div><div class="ask">
+      <h4>开发看板插件装不装？</h4>
+      <p>DSH-taskboard（Agent 只能提交 in_review、验收必须人做）；装它要动 profile</p>
+      <span class="who">老大 拍板</span>
+    </div><div class="ask">
+      <h4>备案表单剩下 6 张图 + 系统2 要不要我接着填？</h4>
+      <p>需要动你的电脑和鼠标；你说停就停</p>
+      <span class="who">老大 拍板</span>
+    </div>
+<h2>已经做完的底座</h2>
+<ul class="done"><li>16 关全部可玩（L1–L16），六种局内机制：冷冻 / 锁链 / 单行道 / 传送门 / 停电 / 暴雨</li><li>备餐台混装池 + 订单驱动 + 保温条 + 差评，32 套探针 + smoke 全绿</li><li>站点经营 Lv.1–10 + 员工 + 每日任务 + 成就</li><li>特殊块反馈四层：白闪 / 屏抖 / 点亮格（lighter）/ 金色环</li><li>主界面重设计 + UI 视觉规范 v2 落地（39 条逐项核对）</li><li>微信小游戏注册：名称「爆单外卖员」已通过唯一性校验</li></ul>
+<h2>最近发生了什么</h2>
+<ul class="tl"><li><span class="tm">12-04 08:37</span><span class="tt">V1.2 收口：派 reviewer-v12 做终态只读复核（goal 待其报告再标完成）[7b4e]</span></li><li><span class="tm">12-04 08:32</span><span class="tt">v1.2.0 已上线（线上实测 VER）+ 部署走 GitHub API 叠加（git 443 不通）[7b4e]</span></li><li><span class="tm">12-04 08:26</span><span class="tt">网络恢复 → v0.99.11 已上线 + 一页验收报告 + 派 v1.2.0 升版</span></li><li><span class="tm">12-04 08:23</span><span class="tt">v0.99.11 验收通过（站点增益 7 行）· 部署 push 又被网络挡，后台重试中</span></li><li><span class="tm">12-04 08:22</span><span class="tt">v0.99.11 验收通过（站点增益列表 7 行）· 部署首推又被网络挡</span></li><li><span class="tm">12-04 08:19</span><span class="tt">v0.99.11 已派：站点「当前增益」列表补仓库/产速两行</span></li><li><span class="tm">12-04 08:18</span><span class="tt">v0.99.10 五项修复验收通过：门禁 38/38 全绿（连跑两轮）</span></li><li><span class="tm">12-04 08:15</span><span class="tt">Reviewer 复核 v0.99.9 判「不通过」：2 个 P0（站点 Lv5 空槽 / 电瓶在冲分无尽不可用）+ 3 个 P1</span></li><li><span class="tm">12-04 08:09</span><span class="tt">S8 门禁首轮：38 套探针 29 绿 9 红 → 判为「测试资产过时」并派修</span></li><li><span class="tm">12-04 08:07</span><span class="tt">S7b 局内道具去限制验收通过（v0.99.9）· V1.2 功能面全部到齐</span></li><li><span class="tm">12-04 08:02</span><span class="tt">拍板：搜救式复活不做（规避强制广告合规风险）+ S7b 局内去限制已派</span></li><li><span class="tm">12-04 07:58</span><span class="tt">S7a 背包与站点产线验收通过（v0.99.8）+ 派 S7b 局内去限制</span></li></ul>
+<footer>这个页面由 <code>_tools/gen_board.mjs</code> 从 <code>_board/board.json</code> + 项目台账生成。<br>
+改了 board.json 重跑一次就刷新；台账里的新条目会自动出现在「最近发生了什么」。</footer>
+</div></body></html>
