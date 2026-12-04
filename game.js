@@ -75,13 +75,8 @@ const BTN_HOME_DAILY = { x: 40, y: 760, w: 1000, h: 280 };     /* 32 P6：金卡
 const BTN_HOME_LEVELS = { x: 40, y: 1070, w: 1000, h: 250 };   /* 32 P6：青卡 · 关卡挑战（通栏 250000） */
 const BTN_HOME_MUTE = { x: 936, y: 1596, w: 96, h: 96 };       /* 32 §6.1：静音圆钮（右 48） */
 const BTN_HOME_BAG = { x: 696, y: 1596, w: 96, h: 96 };        /* 32 §6.1：背包圆钮（星星 672 之后 24） */
-const BAG_CARD = { x: 90, y: 480, w: 900, h: 900 };            /* 背包面板卡片 */
-const BAG_BTN = { x: 150, y: 880, w: 780, h: 92, gap: 18 };    /* 签到 / 广告 / 关闭 三枚同尺寸按钮 */
-/* R10：局前装备（18 §4.3 + §6.1）—— 主界面两槽，点击换装；局内道具条读 S.equip */
-const EQUIP_KEY = 'xiaochu.equip';
-const EQUIP_SLOT = { x0: 348, y: 1416, w: 176, h: 140, gap: 32 };  /* 32 P2：y 1360→1416 */
-const EQUIP_CARD = { x: 90, y: 430, w: 900, h: 980 };
-const EQUIP_ROW = { x: 150, y: 660, w: 780, h: 96, gap: 18 };
+const BAG_CARD = { x: 90, y: 470, w: 900, h: 970 };            /* 背包面板卡片（41 §3.1：6 格网格 + 产出条） */
+const BAG_BTN = { x: 150, y: 1112, w: 780, h: 84, gap: 14 };    /* 签到 / 广告 / 关闭 三枚同尺寸按钮 */
 const BTN_HOME_VIBE = { x: 816, y: 1596, w: 96, h: 96 };       /* 32 §6.1：震动开关（背包 792 之后 24） */
 /* v0.98.14（34 §5/§6）：备餐台改「混装池」——单一数组，不分类型，满则丢垃圾桶 */
 const INV_MAX = 12;                                            /* 旧口径：仅保留给旧探针数值引用 */
@@ -156,11 +151,11 @@ function poolAdd(t) {
 }
 function poolHas(t) { return S.pool.indexOf(t) >= 0; }
 function poolTake(t) { const i = S.pool.indexOf(t); if (i < 0) return false; S.pool.splice(i, 1); return true; }
-function poolView() { const o = new Array(TYPES).fill(0); for (let i = 0; i < S.pool.length; i++) o[S.pool[i]] = (o[S.pool[i]] || 0) + 1; return o; }
+function poolView() { const o = new Array(FOOD_N).fill(0); for (let i = 0; i < S.pool.length; i++) o[S.pool[i]] = (o[S.pool[i]] || 0) + 1; return o; }
 function syncInvView() {
   /* 防御：主界面/未开局时 S.inv 可能尚未建立，不能让 update 抛错（否则渲染整帧丢失） */
-  if (!S.inv || S.inv.length !== TYPES) S.inv = new Array(TYPES).fill(0);
-  for (let t = 0; t < TYPES; t++) S.inv[t] = poolCount(t);
+  if (!S.inv || S.inv.length !== FOOD_N) S.inv = new Array(FOOD_N).fill(0);
+  for (let t = 0; t < FOOD_N; t++) S.inv[t] = poolCount(t);
 }
 function poolSlotXY(i) {
   const n = currentPoolCap(), slot = 30, gap = 4;
@@ -181,7 +176,13 @@ const LV_BTN_REPLAY = { x: W / 2 - 170, y: 1512, w: 340, h: 88 };
 const LV_BTN_NEXT = { x: W / 2 - 170, y: 1620, w: 340, h: 88 };
 const LV_BTN_BACK = { x: W / 2 - 150, y: 1730, w: 300, h: 64 };
 /* 关卡列表 2 列 × 8 行（16 关，29 §5-C1）；y0 300、行距 160，8 行落在 300–1560 */
-const LEVEL_CARD = { w: 460, h: 140, gapX: 40, gapY: 20, x0: 60, y0: 300 }; /* 29 §5-C1：16 关 2×8 */
+const LEVEL_CARD = { w: 460, h: 140, gapX: 40, gapY: 44, x0: 60, y0: 300 }; /* 29 §5-C1 卡片尺寸；S4 分页后 5 行/页，行距 44 使 300–1176 铺开 */
+/* S4/T10 选关分页：每页 10 关（2 列 × 5 行）共 4 页；翻页按钮视觉 88×88、热区 120×120（≥88 可点） */
+const LEVEL_PAGE_SIZE = 10;
+const LV_PAGE_BTN = 88;                                   /* 视觉边长 */
+const BTN_LV_PREV = { x: 316, y: 1230, w: 120, h: 120 };  /* 中心 (376,1290) */
+const BTN_LV_NEXT = { x: 644, y: 1230, w: 120, h: 120 };  /* 中心 (704,1290) */
+const LV_PAGE_Y = 1290;                                   /* 页码/按钮的纵向中心 */
 
 /* ---- R4 局内反馈（14-局内视觉反馈总表）常量 ---- */
 const ORDER_HOLD = 0.6;    /* C22/C23：送达/凉单卡片终态停留秒数（静止的绿√ / 红×） */
@@ -217,12 +218,18 @@ const SP_TOAST_KEY = 'xiaochu.spToast.v2';
  /* 每次结算最多生成 2 个特殊块（防滚雪球） */
 const BTN_VIBE = { x: 908, y: 1616, w: 64, h: 64 };
 /* R9a 道具条（18 文档 §7.1/§12.1）：y 1700–1840，2 槽 176×140、gap 32、x=348/556 */
-const ITEM_BTN = { w: 176, h: 140, gap: 32, y: 1700 };
-const ITEM_SLOTS = 2;
+const ITEM_BTN = { w: 148, h: 140, gap: 12, y: 1700 };  /* S7b：6 件道具横排（6×148 + 5×12 = 948，居中） */
+const ITEM_SLOTS = 6;
 const ITEM_DEFS = {
-  hotbox:  { name: '保温箱' },
-  battery: { name: '备用电瓶' },
+  hotbox:    { name: '保温箱', desc: '目标活单 +8 秒保温', unlock: 0, weight: 35 },
+  battery:   { name: '备用电瓶', desc: '本关步数 +1', unlock: 0, weight: 20 },
+  detour:    { name: '换条街', desc: '按缺口重排棋盘（耗 1 步）', unlock: 3, weight: 15 },
+  reroll:    { name: '改派单', desc: '换掉一张缺口 ≥2 的单', unlock: 5, weight: 15 },
+  preview:   { name: '听单器', desc: '预览后续 2 单类型', unlock: 7, weight: 10 },
+  headstart: { name: '提前出单', desc: '开局多放 1 个火箭', unlock: 9, weight: 5 },
 };
+const ITEM_IDS = ['hotbox', 'battery', 'detour', 'reroll', 'preview', 'headstart'];
+const ITEM_MAX = 99;
 /* B2 临时加单（15 §B2 / 18 §3.2）：池内改急单，不池外加单；与 twin 禁同关。
  * V0.96 首批试点关：L3 雨天爆单 / L5 五单连打（均无 twin 机制）。 */
 const B2_LEVELS = [3, 5];
@@ -234,7 +241,7 @@ const PRESS_LONG = 0.6; /* A5：体力反馈开关，静音钮左侧 */
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 let viewScale = 1;
-const VER = 'v0.98.40'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
+const VER = 'v0.99.11'; /* 微信包内水印（网页由 index.html #ver 显示，§3.6-H11 不双水印） */
 const AUTO = new URLSearchParams(location.search).get('auto') === '1';
 
 /* ---------------- V0.95 Mode B：输入路由与关卡配置（骨架） ---------------- */
@@ -353,11 +360,11 @@ const CARD_DEFS = {
   sp_first: { title: '特殊块', auto: true,
     lines: ['交换它才引爆', '连 4 清行、连 5 清色', 'L/T 形清 3×3'] },
   item_bar: { title: '道具', auto: true,
-    lines: ['每局共用 1 次', '保温箱救红区单', '电瓶加 1 步'] },
-  equip_slot: { title: '装备', auto: false,
-    lines: ['开跑前带 2 件', '点主界面槽位换', '用完就变灰'] },
+    lines: ['背包有就能用', '保温箱救红区单', '电瓶加 1 步'] },
+  equip_slot: { title: '背包', auto: false,
+    lines: ['道具都在背包里', '局内点开就能用', '不限每局次数'] },
   station: { title: '我的站点', auto: false,
-    lines: ['金币升级站点', '升保温、加槽位、加备餐台格', '点「我的站点」进去'] },
+    lines: ['金币升级站点', '升保温、加仓库、提速产线', '道具来源：背包 + 站点生产'] },
   daily_task: { title: '每日任务', auto: false,
     lines: ['每天 3 个任务', '做完领金币', '跨天自动刷新'] },
   /* ===== V1.1-2：L11–L16 六机制首现卡（28 §5，文案逐字照抄） ===== */
@@ -413,6 +420,73 @@ function tryNextCard() {
   const id = S.cardQueue.shift();
   openCard(id);
 }
+
+/* ===== 42 §4.2 / T05：首次遇到新套餐的教学条 =====
+ * 复用 CARD_DEFS（动态注册 set_<id>）+ seenCard/markCardSeen 的「只弹一次」，
+ * 但**不走 openCard 的阻塞卡**：不冻结局时、不拦截棋盘操作，只有点在条上才关闭。
+ * 位置 = 顶部 HUD 区域，滑入 0.22s，3.6s 自动收（可点提前关）。 */
+const SET_TIP_LIFE = 3.6;
+const SET_TIP_X = 40, SET_TIP_Y = 398, SET_TIP_W = 1000, SET_TIP_H = 48;
+function setTipRect() { return { x: SET_TIP_X, y: SET_TIP_Y, w: SET_TIP_W, h: SET_TIP_H }; }
+function ensureSetCard(sid) {
+  const id = 'set_' + sid;
+  if (!CARD_DEFS[id]) {
+    const def = SET_BY_ID[sid] || SETS[0];
+    const cnt = {}, order = [];
+    def.items.forEach(function (t) {
+      if (cnt[t] == null) { cnt[t] = 1; order.push(t); } else cnt[t]++;
+    });
+    const recipe = order.map(function (t) {
+      return (FOOD_NAMES[t] || ('#' + t)) + (cnt[t] > 1 ? '×' + cnt[t] : '');
+    }).join(' + ');
+    CARD_DEFS[id] = {
+      title: def.name, auto: true, quiet: true,
+      lines: [recipe, '每件凑齐 3 份，整套自动送达', '点这条关闭 · 不挡操作'],
+    };
+  }
+  return id;
+}
+function maybeTeachSet(sid) {
+  const id = ensureSetCard(sid);
+  if (seenCard(id)) return;
+  if (S.setTip && S.setTip.sid === sid) return;
+  if (S.setTipPending.indexOf(sid) >= 0) return;
+  S.setTipPending.push(sid);
+}
+function closeSetTip() {
+  if (!S.setTip) return;
+  markCardSeen(S.setTip.id);
+  S.setTip = null;
+}
+function drawSetTip() {
+  const c = S.setTip;
+  if (!c) return;
+  const def = CARD_DEFS[c.id];
+  if (!def) return;
+  const p = clamp(c.t / 0.22, 0, 1);
+  const e = 1 - Math.pow(1 - p, 3);
+  const fade = c.t > SET_TIP_LIFE - 0.35 ? clamp((SET_TIP_LIFE - c.t) / 0.35, 0, 1) : 1;
+  /* S4 修遮挡：条下移到「订单卡下沿—棋盘上沿」之间，单行 56 高，不再盖 HUD/订单卡/棋盘 */
+  const y = SET_TIP_Y - (1 - e) * (SET_TIP_H + 16);
+  ctx.save();
+  ctx.globalAlpha = fade;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.45)';
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 4;
+  fillRR(SET_TIP_X, y, SET_TIP_W, SET_TIP_H, 16, 'rgba(14,22,36,0.95)');
+  ctx.restore();
+  strokeRR(SET_TIP_X, y, SET_TIP_W, SET_TIP_H, 16, 'rgba(255,193,7,0.78)', 2);
+  fillRR(SET_TIP_X + 14, y + 10, 84, 28, 14, C.gold);
+  txt('新套餐', SET_TIP_X + 56, y + 24, 15, C.brown, 'center', 'bold');
+  txt(def.title, SET_TIP_X + 110, y + 31, 22, C.gold, 'left', 'bold');
+  txt(def.lines[0], SET_TIP_X + 318, y + 31, 20, C.cream, 'left', 'normal');
+  txt('每件凑齐 3 份 · 整套送达', SET_TIP_X + 636, y + 31, 16, 'rgba(255,248,225,0.72)', 'left', 'normal');
+  txt('点条关闭', SET_TIP_X + SET_TIP_W - 16, y + 31, 15, 'rgba(255,230,190,0.55)', 'right', 'normal');
+  fillRR(SET_TIP_X + 14, y + SET_TIP_H - 6, SET_TIP_W - 28, 3, 2, 'rgba(255,248,225,0.14)');
+  fillRR(SET_TIP_X + 14, y + SET_TIP_H - 6, (SET_TIP_W - 28) * clamp(c.t / SET_TIP_LIFE, 0, 1), 3, 2, C.gold);
+  ctx.restore();
+}
 function drawCard() {
   const c = S.card;
   if (!c) return;
@@ -436,38 +510,124 @@ function drawCard() {
   }
   ctx.restore();
 }
-const LEVEL_COUNT = 16;
+const LEVEL_COUNT = 40;   /* S3：L1–L16 老关 + L17–L40 新关（与 LEVELS.length 一致） */
 const START_LEVEL = clamp(parseInt(QS.get('level'), 10) || 1, 1, LEVEL_COUNT);
 
 /* Mode B 关卡配置表：数值来自 `11-ModeB关卡规格.md` §2.1（Game Designer 定稿，探针 modeb_v81.json 逐字段全等）。
  * 字段：moves 步数 / orders 单数 / hot 标准保温 / hotFirst 教学首单窗 / t3 3★ 用时上限 /
  * types 种类池（4=挑食）/ typeMin-typeMax 单内种类 / needMin-needMax 每槽需求 /
  * rush 急单概率（rushHot=22s）/ twin 双拼概率 / penalty 凉单罚步。 */
+/* ===== 42 号 · 套餐订单（S1 首刀：只有 L1 走新结构，L2–L16 仍走旧 orders 字段） =====
+ * 15 种成品单品（type 0–14）：0–4 沿用旧 drawFood 分支，5–14 为 42 §2.1 新增。
+ * 14 个套餐（42 §2.2）：items 是单品 id 列表，可重复（如双堡 = 两个汉堡）。 */
+const FOOD_N = 15;
+const FOOD_NAMES = ['汉堡', '奶茶', '寿司', '披萨', '面', '炸鸡桶', '咖啡', '包子', '烤串',
+  '冰淇淋', '薯条', '可乐', '卤肉饭', '卤蛋', '三明治'];
+/* 库存小格描边色（drawInventory 用；旧表只有 5 色，新单品补足 15 项） */
+const FOOD_TINT = ['#FFC24A', '#8FD3F4', '#F2B98A', '#A5D6A7', '#B59CE0',
+  '#E07A5F', '#A1887F', '#FFF3D6', '#BCAAA4', '#F48FB1',
+  '#EF5350', '#C62828', '#A1887F', '#8D6E63', '#F5D76E'];
+
+const SETS = [
+  { id: 1, name: '经典汉堡套餐', items: [0, 10, 11] },
+  { id: 2, name: '双堡分享餐', items: [0, 0, 11] },
+  { id: 3, name: '炸鸡桶套餐', items: [5, 10, 11] },
+  { id: 4, name: '披萨双人餐', items: [3, 5, 11] },
+  { id: 5, name: '卤肉饭套餐', items: [12, 13, 11] },
+  { id: 6, name: '卤肉饭加餐', items: [12, 8, 11] },
+  { id: 7, name: '包子早餐', items: [7, 7, 1] },
+  { id: 8, name: '烤串夜宵', items: [7, 8, 11] },
+  { id: 9, name: '三明治套餐', items: [14, 6, 10] },
+  { id: 10, name: '咖啡下午茶', items: [6, 9, 14] },
+  { id: 11, name: '寿司套餐', items: [2, 4, 1] },
+  { id: 12, name: '寿司双人餐', items: [2, 2, 4, 1] },
+  { id: 13, name: '面套餐', items: [4, 13, 1] },
+  { id: 14, name: '甜品套餐', items: [9, 9, 6] },
+];
+const SET_BY_ID = {};
+SETS.forEach(function (s) { SET_BY_ID[s.id] = s; });
+
 const LEVELS = [
-  { no: 1, name: '新手接单', moves: 13, orders: 5, hot: 30, hotFirst: 34, t3: 38, types: 5, typeMin: 2, typeMax: 3, needMin: 4, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, layers: null },
-  { no: 2, name: '午间高峰', moves: 12, orders: 4, hot: 26, hotFirst: 30, t3: 29, types: 5, typeMin: 2, typeMax: 3, needMin: 4, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, layers: null },
-  { no: 3, name: '雨天爆单', moves: 15, orders: 5, hot: 28, hotFirst: 32, t3: 35, types: 5, typeMin: 2, typeMax: 3, needMin: 4, needMax: 4, rush: 0.20, rushHot: 22, twin: 0, penalty: 0, layers: null },
-  { no: 4, name: '保温考验', moves: 13, orders: 5, hot: 33, hotFirst: 37, t3: 40, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0.20, penalty: 0, layers: null },
-  { no: 5, name: '五单连打', moves: 12, orders: 5, hot: 31, hotFirst: 35, t3: 38, types: 5, typeMin: 3, typeMax: 4, needMin: 2, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 1, layers: null },
-  { no: 6, name: '步数吃紧', moves: 13, orders: 6, hot: 35, hotFirst: 39, t3: 47, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, layers: null },
-  { no: 7, name: '多单混送', moves: 15, orders: 6, hot: 29, hotFirst: 33, t3: 46, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0.20, penalty: 1, layers: null },
-  { no: 8, name: '压力测试', moves: 15, orders: 7, hot: 24, hotFirst: 28, t3: 43, types: 5, typeMin: 3, typeMax: 4, needMin: 2, needMax: 3, rush: 0, rushHot: 22, twin: 0, penalty: 0, layers: null },
-  { no: 9, name: '极限调度', moves: 16, orders: 7, hot: 24, hotFirst: 28, t3: 44, types: 5, typeMin: 3, typeMax: 4, needMin: 2, needMax: 3, rush: 0, rushHot: 22, twin: 0, penalty: 0, layers: null },
-  { no: 10, name: '终章挑战', moves: 18, orders: 8, hot: 23, hotFirst: 27, t3: 49, types: 5, typeMin: 3, typeMax: 4, needMin: 2, needMax: 3, rush: 0.20, rushHot: 22, twin: 0, penalty: 0, layers: null },
-  /* ===== V1.1-2 第二刀：L11–L16（28 §2/§3 数值定稿；estMoves 见 28 §0 可解性表）=====
-   * 单关只首现 1 个新层（L16 例外：暴雨 + 复用冷冻 = 2 层）；types/q3 沿用 5 色 / 0.55。 */
-  { no: 11, name: '冷库', moves: 16, orders: 6, hot: 33, hotFirst: 37, t3: 51, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9,
-    layers: { cells: { freeze: [[2, 2], [2, 4], [4, 2], [4, 4]] } } },
-  { no: 12, name: '铁链仓', moves: 16, orders: 6, hot: 34, hotFirst: 38, t3: 51, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9,
-    layers: { cells: { chain: [[1, 2], [3, 4], [5, 2]] } } },
-  { no: 13, name: '单行街', moves: 15, orders: 7, hot: 32, hotFirst: 36, t3: 58, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9,
-    layers: { route: { oneway: { path: [[4, 1], [5, 1], [6, 1], [6, 2], [6, 3], [6, 4]] } } } },
-  { no: 14, name: '传送站', moves: 15, orders: 7, hot: 32, hotFirst: 36, t3: 54, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9,
-    layers: { route: { portal: [[0, 0, 6, 6]] } } },
-  { no: 15, name: '停电夜', moves: 16, orders: 8, hot: 35, hotFirst: 39, t3: 62, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 10,
-    layers: { event: { blackout: { at: 20, dur: 8, cells: 9 } } } },
-  { no: 16, name: '暴雨终章', moves: 18, orders: 6, hot: 32, hotFirst: 36, t3: 49, types: 5, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9,
-    layers: { event: { rain: { at: 24, dur: 12 } }, cells: { freeze: [[2, 2], [2, 4], [4, 2], [4, 4]] } } },
+  { no: 1, name: "新手接单", moves: 10, orders: 5, hot: 32, hotFirst: 34, t3: 27, types: 4,
+    dishSet: [0, 10, 11, 5], sets: [1, 3], need: 3, typeMin: 2, typeMax: 3, needMin: 4, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, layers: null },
+  { no: 2, name: "午间高峰", moves: 9, orders: 5, hot: 28, hotFirst: 30, t3: 24, types: 4,
+    dishSet: [0, 10, 11, 5], sets: [1, 3], need: 3, typeMin: 2, typeMax: 3, needMin: 4, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, layers: null },
+  { no: 3, name: "雨天爆单", moves: 14, orders: 6, hot: 30, hotFirst: 32, t3: 30, types: 4,
+    dishSet: [0, 10, 11, 5], sets: [1, 3], need: 3, typeMin: 2, typeMax: 3, needMin: 4, needMax: 4, rush: 0.2, rushHot: 22, twin: 0, penalty: 0, layers: null },
+  { no: 4, name: "保温考验", moves: 19, orders: 6, hot: 35, hotFirst: 37, t3: 60, types: 5,
+    dishSet: [0, 10, 11, 3, 5], sets: [1, 4], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0.2, penalty: 0, layers: null },
+  { no: 5, name: "五单连打", moves: 12, orders: 6, hot: 33, hotFirst: 35, t3: 29, types: 4,
+    dishSet: [12, 13, 11, 8], sets: [5, 6], need: 3, typeMin: 3, typeMax: 4, needMin: 2, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 1, layers: null },
+  { no: 6, name: "步数吃紧", moves: 20, orders: 6, hot: 37, hotFirst: 39, t3: 56, types: 5,
+    dishSet: [12, 13, 11, 8, 7], sets: [5, 6, 8], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, layers: null },
+  { no: 7, name: "多单混送", moves: 19, orders: 7, hot: 31, hotFirst: 33, t3: 74, types: 5,
+    dishSet: [12, 13, 11, 8, 7], sets: [5, 8], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0.2, penalty: 1, layers: null },
+  { no: 8, name: "压力测试", moves: 18, orders: 7, hot: 30, hotFirst: 28, t3: 63, types: 5,
+    dishSet: [2, 4, 1, 9, 6], sets: [11, 12, 14], need: 3, typeMin: 3, typeMax: 4, needMin: 2, needMax: 3, rush: 0, rushHot: 22, twin: 0, penalty: 0, layers: null },
+  { no: 9, name: "极限调度", moves: 10, orders: 8, hot: 26, hotFirst: 28, t3: 32, types: 4,
+    dishSet: [2, 4, 1, 13], sets: [11, 13], need: 3, typeMin: 3, typeMax: 4, needMin: 2, needMax: 3, rush: 0, rushHot: 22, twin: 0, penalty: 0, layers: null },
+  { no: 10, name: "终章挑战", moves: 22, orders: 7, hot: 25, hotFirst: 27, t3: 62, types: 5,
+    dishSet: [2, 4, 1, 9, 6], sets: [11, 14], need: 3, typeMin: 3, typeMax: 4, needMin: 2, needMax: 3, rush: 0.2, rushHot: 22, twin: 0, penalty: 0, layers: null },
+  { no: 11, name: "冷库", moves: 19, orders: 7, hot: 35, hotFirst: 37, t3: 72, types: 5,
+    dishSet: [0, 10, 11, 5, 3], sets: [1, 4], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9, layers: {"cells":{"freeze":[[2,2],[2,4],[4,2],[4,4]]}} },
+  { no: 12, name: "铁链仓", moves: 12, orders: 6, hot: 36, hotFirst: 38, t3: 36, types: 4,
+    dishSet: [12, 13, 11, 8], sets: [5, 6], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9, layers: {"cells":{"chain":[[1,2],[3,4],[5,2]]}} },
+  { no: 13, name: "单行街", moves: 12, orders: 6, hot: 34, hotFirst: 36, t3: 30, types: 4,
+    dishSet: [2, 4, 1, 13], sets: [11, 13], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9, layers: {"route":{"oneway":{"path":[[4,1],[5,1],[6,1],[6,2],[6,3],[6,4]]}}} },
+  { no: 14, name: "传送站", moves: 11, orders: 7, hot: 34, hotFirst: 36, t3: 40, types: 4,
+    dishSet: [14, 6, 9, 10], sets: [9, 10], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9, layers: {"route":{"portal":[[0,0,6,6]]}} },
+  { no: 15, name: "停电夜", moves: 23, orders: 8, hot: 37, hotFirst: 39, t3: 80, types: 5,
+    dishSet: [0, 10, 11, 5, 3], sets: [1, 3, 4], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 10, layers: {"event":{"blackout":{"at":20,"dur":8,"cells":9}}} },
+  { no: 16, name: "暴雨终章", moves: 24, orders: 5, hot: 34, hotFirst: 36, t3: 78, types: 5,
+    dishSet: [12, 13, 11, 8, 7], sets: [5, 6, 8], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9, layers: {"event":{"rain":{"at":24,"dur":12}},"cells":{"freeze":[[2,2],[2,4],[4,2],[4,4]]}} },
+  { no: 17, name: "冷冻复健", moves: 13, orders: 7, hot: 34, hotFirst: 38, t3: 58, types: 4,
+    dishSet: [0, 10, 11, 5], sets: [1, 3], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9, layers: {"cells":{"freeze":[[2,2],[2,4],[4,2],[4,4]]}} },
+  { no: 18, name: "锁链复健", moves: 19, orders: 7, hot: 37, hotFirst: 39, t3: 58, types: 5,
+    dishSet: [12, 13, 11, 7, 8], sets: [5, 8], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9, layers: {"cells":{"chain":[[1,2],[3,4],[5,2]]}} },
+  { no: 19, name: "单行复健", moves: 24, orders: 8, hot: 35, hotFirst: 37, t3: 57, types: 5,
+    dishSet: [2, 4, 1, 9, 6], sets: [11, 14], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 10, layers: {"route":{"oneway":{"path":[[4,1],[5,1],[6,1],[6,2],[6,3],[6,4]]}}} },
+  { no: 20, name: "传送复健", moves: 12, orders: 8, hot: 33, hotFirst: 37, t3: 57, types: 4,
+    dishSet: [14, 6, 10, 9], sets: [9, 10], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 10, layers: {"route":{"portal":[[0,0,6,6]]}} },
+  { no: 21, name: "停电复健", moves: 19, orders: 7, hot: 37, hotFirst: 39, t3: 59, types: 5,
+    dishSet: [0, 10, 11, 3, 5], sets: [1, 4], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9, layers: {"event":{"blackout":{"at":20,"dur":8,"cells":9}}} },
+  { no: 22, name: "暴雨复健", moves: 12, orders: 7, hot: 34, hotFirst: 38, t3: 58, types: 4,
+    dishSet: [12, 13, 11, 8], sets: [5, 6], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 9, layers: {"event":{"rain":{"at":24,"dur":12}}} },
+  { no: 23, name: "冰链首现", moves: 12, orders: 7, hot: 34, hotFirst: 38, t3: 58, types: 4,
+    dishSet: [0, 11, 5, 10], sets: [2, 3], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 10, layers: {"cells":{"freeze":[[2,2],[2,4],[4,2],[4,4]],"chain":[[2,3],[4,1]]}} },
+  { no: 24, name: "冰链变体", moves: 24, orders: 7, hot: 35, hotFirst: 37, t3: 57, types: 5,
+    dishSet: [12, 13, 11, 7, 8], sets: [5, 8], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 10, layers: {"cells":{"freeze":[[1,2],[3,3],[3,5],[5,4]],"chain":[[2,5],[4,3]]}} },
+  { no: 25, name: "雨冰首现", moves: 12, orders: 9, hot: 33, hotFirst: 37, t3: 57, types: 4,
+    dishSet: [2, 4, 1, 13], sets: [11, 13], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 10, layers: {"event":{"rain":{"at":24,"dur":12}},"cells":{"freeze":[[2,2],[2,4],[4,2],[4,4]]}} },
+  { no: 26, name: "雨冰变体", moves: 12, orders: 8, hot: 32, hotFirst: 36, t3: 57, types: 4,
+    dishSet: [14, 6, 10, 9], sets: [9, 14], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 10, layers: {"event":{"rain":{"at":24,"dur":12}},"cells":{"freeze":[[1,1],[1,5],[5,1],[5,5]]}} },
+  { no: 27, name: "停电链首现", moves: 29, orders: 8, hot: 38, hotFirst: 40, t3: 60, types: 5,
+    dishSet: [0, 10, 11, 5, 3], sets: [1, 3, 4], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 10, layers: {"event":{"blackout":{"at":20,"dur":8,"cells":9}},"cells":{"chain":[[2,2],[4,4],[6,2]]}} },
+  { no: 28, name: "停电链变体", moves: 26, orders: 9, hot: 37, hotFirst: 39, t3: 60, types: 5,
+    dishSet: [12, 13, 11, 8, 7], sets: [5, 6, 8], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 10, layers: {"event":{"blackout":{"at":20,"dur":8,"cells":9}},"cells":{"chain":[[1,3],[3,5],[5,1]]}} },
+  { no: 29, name: "午高峰", moves: 11, orders: 9, hot: 31, hotFirst: 35, t3: 62, types: 4,
+    dishSet: [2, 4, 1, 13], sets: [11, 13], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 8, layers: null },
+  { no: 30, name: "冰单行首现", moves: 18, orders: 5, hot: 40, hotFirst: 38, t3: 60, types: 4,
+    dishSet: [0, 10, 11, 5], sets: [1, 3], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 11, layers: {"cells":{"freeze":[[2,2],[2,4],[4,2],[4,4]]},"route":{"oneway":{"path":[[3,0],[3,1],[3,2],[4,2],[5,2],[5,3]]}}} },
+  { no: 31, name: "冰单行变体", moves: 36, orders: 5, hot: 58, hotFirst: 37, t3: 59, types: 5,
+    dishSet: [12, 13, 11, 8, 7], sets: [5, 6, 8], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 10, layers: {"cells":{"freeze":[[1,1],[1,5],[5,1],[5,5]]},"route":{"oneway":{"path":[[1,3],[1,4],[2,4],[3,4],[3,5],[4,5]]}}} },
+  { no: 32, name: "链传送首现", moves: 34, orders: 4, hot: 60, hotFirst: 38, t3: 58, types: 5,
+    dishSet: [2, 4, 1, 9, 6], sets: [11, 14], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 10, layers: {"cells":{"chain":[[2,1],[3,3],[5,5]]},"route":{"portal":[[1,6,6,0]]}} },
+  { no: 33, name: "链传送变体", moves: 13, orders: 8, hot: 33, hotFirst: 37, t3: 58, types: 4,
+    dishSet: [14, 6, 10, 9], sets: [9, 10], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 10, layers: {"cells":{"chain":[[1,1],[4,2],[6,4]]},"route":{"portal":[[0,3,3,6]]}} },
+  { no: 34, name: "三机制首现", moves: 28, orders: 8, hot: 36, hotFirst: 38, t3: 62, types: 5,
+    dishSet: [0, 10, 11, 5, 3], sets: [1, 3, 4], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 11, layers: {"cells":{"freeze":[[2,2],[2,4],[4,2],[4,4]],"chain":[[1,3],[5,3]]},"event":{"rain":{"at":24,"dur":12}}} },
+  { no: 35, name: "三机制变体", moves: 26, orders: 8, hot: 36, hotFirst: 38, t3: 62, types: 5,
+    dishSet: [12, 13, 11, 8, 7], sets: [5, 6, 8], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 11, layers: {"cells":{"freeze":[[1,1],[3,3],[3,5],[5,5]],"chain":[[2,4],[4,2]]},"event":{"rain":{"at":24,"dur":12}}} },
+  { no: 36, name: "暴雨全城", moves: 27, orders: 8, hot: 38, hotFirst: 40, t3: 59, types: 5,
+    dishSet: [0, 10, 11, 5, 3], sets: [1, 3, 4], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0.2, rushHot: 22, twin: 0, penalty: 0, estMoves: 11, layers: {"event":{"rain":{"at":20,"dur":14}}} },
+  { no: 37, name: "冷库夜", moves: 30, orders: 6, hot: 46, hotFirst: 41, t3: 61, types: 5,
+    dishSet: [12, 13, 11, 8, 7], sets: [5, 6, 8], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 11, layers: {"cells":{"freeze":[[1,1],[1,5],[3,3],[5,1],[5,5]],"chain":[[2,2],[4,4],[6,2]]}} },
+  { no: 38, name: "锁链雨夜", moves: 28, orders: 8, hot: 38, hotFirst: 40, t3: 61, types: 5,
+    dishSet: [2, 4, 1, 9, 6], sets: [11, 14], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 11, layers: {"cells":{"chain":[[1,2],[3,4],[5,2],[6,5]]},"event":{"rain":{"at":24,"dur":12}}} },
+  { no: 39, name: "终章前夜", moves: 22, orders: 5, hot: 52, hotFirst: 39, t3: 63, types: 4,
+    dishSet: [0, 10, 11, 5], sets: [1, 3], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 11, layers: {"cells":{"freeze":[[2,2],[2,4],[4,2],[4,4]],"chain":[[3,3],[5,3]]},"route":{"oneway":{"path":[[3,0],[3,1],[3,2],[4,2],[5,2],[5,3]]}}} },
+  { no: 40, name: "全城爆单", moves: 32, orders: 8, hot: 37, hotFirst: 39, t3: 65, types: 5,
+    dishSet: [0, 10, 11, 5, 3], sets: [1, 3, 4], need: 3, typeMin: 3, typeMax: 4, needMin: 3, needMax: 4, rush: 0, rushHot: 22, twin: 0, penalty: 0, estMoves: 11, layers: {"cells":{"freeze":[[1,1],[3,3],[5,5],[1,5]],"chain":[[2,2],[4,4]]},"event":{"rain":{"at":20,"dur":12}}} }
 ];
 
 /* 占位默认值（待规格）：数量参考 10-约束模型与结算条件 §3.2 第 1 章 6 单 / 18 步；
@@ -484,6 +644,10 @@ const LEVEL_FALLBACK = {
   typeMax: 3,
   needMin: 2,
   needMax: 4,
+  /* 42 号套餐字段：null = 该关走旧 orders 结构（L2–L16），只 L1 配了 dishSet/sets */
+  dishSet: null,
+  sets: null,
+  need: 3,
   rush: 0,
   rushHot: 22,
   twin: 0,
@@ -525,7 +689,7 @@ const S = {
   phase: 'title',
   grid: [],
   vis: [],
-  inv: new Array(TYPES).fill(0),
+  inv: new Array(FOOD_N).fill(0),
   orders: [],
   time: TIME_MAX,
   coins: 0,
@@ -554,7 +718,10 @@ const S = {
   /* ---- V0.95 Mode B ---- */
   mode: MODE,          /* 'rush'（Mode A，默认）| 'level'（Mode B） */
   level: START_LEVEL,  /* Mode B 当前关卡 1..LEVEL_COUNT */
+  levelPage: 0,        /* S4/T10：选关页当前页（0..levelPageCount()-1）；进页时定位到推荐关所在页 */
   levelCfg: null,      /* 当前关配置（levelCfg() 解析后的副本） */
+  foodPool: [0, 1, 2, 3, 4], /* 42 号：本关棋盘可用单品（dishSet 优先；旧关 = 0..types-1） */
+  lastSetId: 0,        /* 42 号：上一张套餐单的套餐 id（同关不连续重复） */
   moves: 0,            /* Mode B 剩余步数；Mode A 不显示（startGame 置 Infinity） */
   levelSpawned: 0,     /* Mode B 已派出的订单数（有限池；首单 = 1 时是教学单） */
   levelEndReason: '',  /* Mode B 结算原因：orders 全部结算 | moves 步数耗尽 */
@@ -580,13 +747,13 @@ const S = {
   cardQueue: [],       /* R17-2：说明卡队列 */
   cardsThisLevel: 0,   /* R17-2：本局已弹局内卡数（≤2） */
   cardGap: 0,          /* R17-2：两张卡最小间隔 */
-  /* R9a 道具（18 §12.1）：2 件固定装备、单局最多用 1 次 */
-  equip: ['hotbox', 'battery'],   /* R10：局前装备（2 槽，可空、不可重复） */
-  equipPick: null,                /* R10：装备选择面板槽位（null = 关闭） */
+  /* 42 §4.2 / T05：首次遇新套餐的非阻塞教学条（不冻结局时、不吃棋盘操作） */
+  setTip: null,        /* { id, sid, t }：当前显示中的套餐教学条 */
+  setTipPending: [],   /* 待弹的套餐 id 队列（同屏最多 1 条） */
+  /* S7b：道具改为「背包有就能用」——不再有局前装备，也不再限单局次数 */
   overFx: 0,                      /* R10-D36：结算红闪剩余秒 */
-  items: [{ id: 'hotbox' }, { id: 'battery' }],
   itemUsed: {},
-  itemUseLeft: 1,
+  previewShow: null,              /* T20 听单器：{ ids:[套餐id,套餐id], t:剩余秒 } */
   gamesPlayed: 0,
   stationOpen: false,
   stationTab: 0,
@@ -637,7 +804,7 @@ const LY = {
 };
 /* ---------------- 工具 ---------------- */
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-function randInt(n) { return Math.floor(Math.random() * n); }
+function randInt(n) { return Math.floor(rngNow() * n); }
 function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 function lerp(a, b, t) { return a + (b - a) * t; }
 function easeOutQuad(t) { return 1 - (1 - t) * (1 - t); }
@@ -692,6 +859,27 @@ function txt(s, x, y, size, color, align, weight) {
   ctx.textAlign = align || 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(s, x, y);
+}
+/* S2 / T06：套餐名适配 —— 先逐级缩号，仍超宽再截断加「…」。
+ * measureText 在 Node 桩里可能返回非数值（Proxy 兜底），此时按字数估算。 */
+function textW(s, size, weight) {
+  ctx.font = fk(size, weight);
+  let w = null;
+  try {
+    const m = ctx.measureText ? ctx.measureText(s) : null;
+    if (m && typeof m.width === 'number' && isFinite(m.width)) w = m.width;
+  } catch (e) { /* 桩无 measureText */ }
+  return w != null ? w : s.length * size * 0.95;
+}
+function fitTextWidth(s, maxW, size, weight) {
+  let sz = size;
+  while (sz > 15 && textW(s, sz, weight) > maxW) sz -= 2;
+  let out = s;
+  if (textW(out, sz, weight) > maxW) {
+    while (out.length > 1 && textW(out + '…', sz, weight) > maxW) out = out.slice(0, -1);
+    out += '…';
+  }
+  return { text: out, size: sz };
 }
 function hit(b, x, y) { return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; }
 
@@ -873,7 +1061,32 @@ function legalSwapCount(grid, walls) {
 
 /* 阶段一：关卡配置校验（24 §5.1 / §5.4 C1/C5）：不依赖棋盘，levelCfg 末尾调用。
  * 含 层/数量/互斥/room；失败 throw（配置错误 = 开发期 bug，应尽早炸）。 */
+/* 42 §3/§7：套餐配置静态校验（C2/C3 扩展）。
+ * - 配了 sets 必须有 dishSet；sets 2–3 个；need 固定 3；
+ * - 每个套餐 id 存在，且每件单品 ⊆ dishSet（配方可完成）。
+ * 违规 throw：startGame 里 try/catch 降级为告警（不白屏），探针直接调用拿红。 */
+function assertSetConfig(level) {
+  if (!level || level.sets == null) return true;
+  if (!Array.isArray(level.sets) || level.sets.length < 2 || level.sets.length > 3) {
+    throw new Error('SET_SCHEMA: sets 数量 ' + (level.sets && level.sets.length));
+  }
+  if (!Array.isArray(level.dishSet) || !level.dishSet.length) throw new Error('SET_SCHEMA: 配了 sets 却缺 dishSet');
+  if (level.need != null && level.need !== 3) throw new Error('SET_NEED: need 必须 3（当前 ' + level.need + '）');
+  for (let i = 0; i < level.sets.length; i++) {
+    const sid = level.sets[i];
+    const def = SET_BY_ID[sid];
+    if (!def) throw new Error('SET_ID: 未知套餐 ' + sid);
+    for (let j = 0; j < def.items.length; j++) {
+      if (level.dishSet.indexOf(def.items[j]) < 0) {
+        throw new Error('SET_DISH: 套餐 ' + sid + ' 的单品 ' + def.items[j] + ' 不在 dishSet');
+      }
+    }
+  }
+  return true;
+}
+
 function assertLevelConfig(level) {
+  assertSetConfig(level);
   const layers = level && level.layers;
   if (layers == null) return true;
   const ms = collectLayerMechanisms(layers);
@@ -998,6 +1211,11 @@ function levelCfg(n) {
    * 走循环会被误判为「缺字段」并打 warn。 */
   /* estMoves 是可选字段（L1–L10 不配），缺席合法 → 不走 fallback 循环免得刷 warn */
   out.estMoves = base.estMoves != null ? base.estMoves : LEVEL_FALLBACK.estMoves;
+  /* 42 号：dishSet / sets 缺席 = 该关走旧结构（L2–L16），是合法值，不能走 fallback 循环刷 warn。
+   * 只 L1 配了这三项；拷贝一份防止运行时被改到 LEVELS 原表。 */
+  out.dishSet = base.dishSet != null ? base.dishSet.slice() : null;
+  out.sets = base.sets != null ? base.sets.slice() : null;
+  out.need = base.need != null ? base.need : LEVEL_FALLBACK.need;
   out.layers = normalizeLayers(base.layers != null ? base.layers : LEVEL_FALLBACK.layers);
   /* V1.1-1：?layers= 调试注入（仅 Mode B），覆盖关卡自带 layers。
    * V1.1-3 P0-3：调试参数非法不能把 boot 打成白屏 —— 注入项单独 try/catch，
@@ -1091,6 +1309,8 @@ function saveLevelStars(n, stars) {
   if (stars <= old) return; /* 只升不降：重玩打低不覆盖最佳成绩 */
   LEVEL_STARS.map[n] = stars;
   STORE.set(LEVEL_STARS_KEY, JSON.stringify(LEVEL_STARS.map));
+  /* S5/T14：关卡榜单独一键（与冲分/无尽榜隔离） */
+  boardPush(BOARD_LEVEL_KEY, { no: n, stars: stars, score: stars, at: Date.now() });
 }
 function starsOf(n) { return LEVEL_STARS.map[n] || 0; }
 function starTotal() {
@@ -1155,6 +1375,96 @@ function todayStr() {
   const m = d.getMonth() + 1, day = d.getDate();
   return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
 }
+
+/* ================= S5 / T12–T14：每日冲分（Daily Score Attack）+ 三榜隔离 =================
+ * 规则见 39 号 §4：日种子、限步 30、8 单、3 次/天取最佳、只发金币、不计通关/不计星。
+ * 榜：冲分 / 无尽 / 关卡 三个 localStorage 键完全分开（D11），互不写入。 */
+const DAILY_RUN_KEY = 'xiaochu.daily';          /* 当日：{date, seed, runs, best, bestSteps, bestCombo, claimedMax} */
+const BOARD_SCORE_KEY = 'xiaochu.board.score';  /* 冲分榜 */
+const BOARD_ENDLESS_KEY = 'xiaochu.board.endless'; /* 无尽榜（S6 用，先建键） */
+const BOARD_LEVEL_KEY = 'xiaochu.board.level';  /* 关卡榜 */
+const DAILY_MAX_RUNS = 3;
+const DAILY_MOVES = 30;
+const DAILY_ORDERS = 8;
+/* 经典五样 + 两个经典套餐（汉堡套餐 / 双堡分享餐），need 3，窗 30s，无 t3 */
+const DAILY_CFG = {
+  dishSet: [0, 10, 11], sets: [1, 2], need: 3,
+  orders: DAILY_ORDERS, moves: DAILY_MOVES, hot: 30, hotFirst: 34,
+  typeMin: 3, typeMax: 4, needMin: 3, needMax: 4,
+  twin: 0, rush: 0, penalty: 0, layers: null, t3: null,
+};
+let dailyRngFn = null; /* 冲分局注入；非冲分恒 null，行为与 v0.99.4 逐字节一致 */
+function rngNow() { return dailyRngFn ? dailyRngFn() : Math.random(); }
+function dailyDateStr() {
+  const d = new Date();
+  const m = d.getMonth() + 1, day = d.getDate();
+  return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+}
+function dailySeedStr() { return 'daily-' + dailyDateStr().replace(/-/g, '') + '-v1'; }
+function dailyHash(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619) >>> 0;
+  return h >>> 0;
+}
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function dailyState() {
+  const def = { date: dailyDateStr(), seed: dailySeedStr(), runs: 0, best: 0, bestSteps: 0, bestCombo: 0, claimedMax: 0 };
+  let o = null;
+  try {
+    const raw = STORE.get(DAILY_RUN_KEY);
+    o = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : null;
+  } catch (e) { o = null; }
+  if (!o || typeof o !== 'object' || o.date !== dailyDateStr()) return def;
+  return {
+    date: o.date, seed: dailySeedStr(),
+    runs: Math.max(0, Math.floor(o.runs || 0)),
+    best: Math.max(0, Math.floor(o.best || 0)),
+    bestSteps: Math.max(0, Math.floor(o.bestSteps || 0)),
+    bestCombo: Math.max(0, Math.floor(o.bestCombo || 0)),
+    claimedMax: Math.max(0, Math.floor(o.claimedMax || 0)),
+  };
+}
+function dailySaveState(st) { STORE.set(DAILY_RUN_KEY, JSON.stringify(st)); }
+function dailyRunsLeft() { return Math.max(0, DAILY_MAX_RUNS - dailyState().runs); }
+function dailyConsumeRun() {
+  const st = dailyState();
+  st.runs += 1;
+  dailySaveState(st);
+  return st.runs;
+}
+function boardLoad(key) {
+  try {
+    const raw = STORE.get(key);
+    const a = raw ? JSON.parse(raw) : [];
+    return Array.isArray(a) ? a : [];
+  } catch (e) { return []; }
+}
+function boardSave(key, arr) { STORE.set(key, JSON.stringify(arr.slice(0, 10))); }
+function boardPush(key, entry) {
+  const a = boardLoad(key);
+  a.push(entry);
+  a.sort(function (x, y) { return ((y.score || 0) - (x.score || 0)) || ((x.at || 0) - (y.at || 0)); });
+  boardSave(key, a);
+  return a;
+}
+function dailyScoreOf() {
+  const sp = S.spCnt ? (S.spCnt.rocket + S.spCnt.rainbow + S.spCnt.bomb) : 0;
+  const fresh = Math.max(0, S.freshSum || 0);
+  const combo = S.maxCombo || 0;
+  const movesLeft = Math.max(0, Math.floor(S.moves || 0));
+  return Math.round((S.delivered || 0) * 120 + fresh * 60 + sp * 30 + combo * 20 + movesLeft * 10);
+}
+function dailyRewardTier(score) {
+  return score >= 1500 ? 150 : score >= 1200 ? 100 : score >= 900 ? 60 : score >= 600 ? 30 : 10;
+}
+
 function loadProgress() {
   try {
     const c = parseInt(STORE.get(COINS_KEY), 10);
@@ -1207,93 +1517,72 @@ function addCoins(n) {
   STORE.set(COINS_KEY, String(COINS));
 }
 
-/* ===== R9d：道具库存（18 文档 §6 获取与携带 / §7 背包入口） ===== */
-let INV = { vault: 2, battery: 2 };   /* vault = 保温箱库存；首次进入默认各 2 */
+/* ===== R9d：道具库存（18 文档 §6 获取与携带 / §7 背包入口） =====
+ * 41 号 T18：库存通用化为 6 键；`vault` 保留为 hotbox 的别名（旧代码/旧探针直接读 INV.vault）。 */
+let INV = { hotbox: 2, battery: 2, detour: 0, reroll: 0, preview: 0, headstart: 0 };
+Object.defineProperty(INV, 'vault', {
+  get: function () { return this.hotbox; },
+  set: function (v) { this.hotbox = v; },
+  enumerable: false, configurable: true,
+});
+const ITEMS_V2_KEY = 'xiaochu.items.v2';
+
+function itemsNorm(o) {
+  /* 41 §9.2-3：坏字段（非数/负/字符串）回退 0；hotbox/battery 首次回退 2（保 r9d_check 旧断言） */
+  const out = {};
+  for (let i = 0; i < ITEM_IDS.length; i++) {
+    const id = ITEM_IDS[i];
+    const v = o ? o[id] : null;
+    let n = (v == null || v === '' || (typeof v !== 'number' && typeof v !== 'string')) ? (id === 'hotbox' || id === 'battery' ? 2 : 0) : Number(v);
+    if (!isFinite(n) || n < 0) n = (id === 'hotbox' || id === 'battery') ? 2 : 0;
+    out[id] = Math.min(ITEM_MAX, Math.floor(n));
+  }
+  return out;
+}
 
 function loadVault() {
-  let raw = null;
-  try { raw = STORE.get(ITEMS_KEY); } catch (e) { raw = null; }
-  INV.vault = 2; INV.battery = 2;   /* 原地重置：保持外部引用有效（探针/UI 都直接读 INV） */
-  if (!raw) return;
-  try {
-    const o = JSON.parse(raw);
-    if (o && typeof o === 'object') {
-      /* R9e-B1：字段缺失 / 非有限数 / 负数 → 回退默认 2；合法值 floor 并夹到 99 */
-      const pick = function (v) {
-        /* R11-A2：null / undefined / 空串 / 布尔 / 对象一律回退 2，避免 Number() 强转成 0 或 1 */
-        if (v == null || v === '' || (typeof v !== 'number' && typeof v !== 'string')) return 2;
-        const n = Number(v);
-        if (!isFinite(n) || n < 0) return 2;
-        return Math.min(99, Math.floor(n));
-      };
-      INV.vault = pick(o.vault);
-      INV.battery = pick(o.battery);
-    }
-  } catch (e) { /* 坏档（非 JSON）回退默认 2/2，不阻塞 */ }
+  let raw = null, old = null;
+  try { raw = STORE.get(ITEMS_V2_KEY); } catch (e) { raw = null; }
+  try { old = STORE.get(ITEMS_KEY); } catch (e) { old = null; }
+  let o = null, migrated = false;
+  if (raw) {
+    try {
+      const p = JSON.parse(raw);
+      if (p && typeof p === 'object') o = (p.items && typeof p.items === 'object') ? p.items : p;
+    } catch (e) { o = null; }
+  }
+  if (!o && old) {
+    /* 41 §9.2-1：旧档 {vault,battery} → hotbox=vault、battery=battery，其余 0；立即写 v2，不清旧键 */
+    try {
+      const q = JSON.parse(old);
+      if (q && typeof q === 'object') { o = { hotbox: q.vault, battery: q.battery }; migrated = true; }
+    } catch (e) { o = null; }
+  }
+  const next = itemsNorm(o);
+  for (let i = 0; i < ITEM_IDS.length; i++) INV[ITEM_IDS[i]] = next[ITEM_IDS[i]];
+  if (migrated) saveVault();   /* 41 §9.2-1：迁移后立即写 v2（旧键保留） */
 }
 
 function saveVault() {
-  try { STORE.set(ITEMS_KEY, JSON.stringify({ vault: INV.vault, battery: INV.battery })); } catch (e) {}
-}
-
-function stockKeyOf(id) { return id === 'hotbox' ? 'vault' : (id === 'battery' ? 'battery' : null); }
-function stockOf(id) { const k = stockKeyOf(id); return k ? INV[k] : 0; }
-
-/* R10：装备槽（2 槽，可空；不允许同一种占两槽） */
-let EQUIP = ['hotbox', 'battery'];
-function equipNorm(a) {
-  /* R12：最多 3 槽；第 3 槽仅站点 Lv5 解锁，未解锁时不落盘 */
-  const out = ['', ''];
-  if (Array.isArray(a)) {
-    for (let i = 0; i < 3; i++) {
-      const v = a[i];
-      if (v !== 'hotbox' && v !== 'battery') continue;
-      if (i > 1) {
-        if (stationSlot() < 3) continue;
-        if (out.length < 3) out.push('');
-      }
-      out[i] = v;
-    }
-  }
-  for (let i = 0; i < out.length; i++) {
-    for (let j = i + 1; j < out.length; j++) if (out[j] && out[j] === out[i]) out[j] = '';
-  }
-  if (out.length < 3 && stationSlot() >= 3) out.push('');
-  return out;
-}
-function loadEquip() {
   try {
-    const raw = STORE.get(EQUIP_KEY);
-    if (raw) {
-      const a = JSON.parse(raw);
-      if (Array.isArray(a)) EQUIP = equipNorm(a);   /* 非数组视为坏档，保留默认 */
-    }
-  } catch (e) { EQUIP = ['hotbox', 'battery']; }
+    const items = {};
+    for (let i = 0; i < ITEM_IDS.length; i++) items[ITEM_IDS[i]] = INV[ITEM_IDS[i]] | 0;
+    STORE.set(ITEMS_V2_KEY, JSON.stringify({ v: 2, items: items }));
+  } catch (e) {}
 }
-function saveEquip() { try { STORE.set(EQUIP_KEY, JSON.stringify(EQUIP)); } catch (e) {} }
-function equipSlotRect(i) {
-  const x0 = stationSlot() >= 3 ? 244 : EQUIP_SLOT.x0;
-  return { x: x0 + i * (EQUIP_SLOT.w + EQUIP_SLOT.gap), y: EQUIP_SLOT.y, w: EQUIP_SLOT.w, h: EQUIP_SLOT.h };
+
+/* 41 §4：6 键直取；'vault' 仍可查（老调用点/探针） */
+function stockKeyOf(id) {
+  if (id === 'vault') return 'hotbox';
+  return ITEM_IDS.indexOf(id) >= 0 ? id : null;
 }
-function equipSet(slot, id) {
-  const n = stationSlot();
-  if (slot < 0 || slot >= n || slot > 2) return false;
-  if (slot === 2 && n < 3) { toast('第 3 槽要站点 Lv5 解锁', '#FFE082'); return false; }
-  while (EQUIP.length <= slot) EQUIP.push('');
-  if (id) {
-    if (id !== 'hotbox' && id !== 'battery') return false;
-    for (let j = 0; j < EQUIP.length; j++) if (j !== slot && EQUIP[j] === id) EQUIP[j] = '';
-    EQUIP[slot] = id;
-    toast('已装备 ' + ((ITEM_DEFS[id] || {}).name || id), '#66BB6A');
-  } else {
-    EQUIP[slot] = '';
-    toast('已清空装备槽', '#FFE082');
-  }
-  saveEquip();
-  S.equipPick = null;
-  return true;
+function stockOf(id) { const k = stockKeyOf(id); return k ? (INV[k] | 0) : 0; }
+
+function bagTotal() {
+  let n = 0;
+  for (let i = 0; i < ITEM_IDS.length; i++) n += stockOf(ITEM_IDS[i]);
+  return n;
 }
-function bagTotal() { return INV.vault + INV.battery; }
 
 /* ISO 周（"2026-W49"）—— 周签到的跨周判定 */
 function isoWeek(d) {
@@ -1309,25 +1598,56 @@ function weekKey() { return isoWeek(new Date()); }
 function signDone() { try { return STORE.get(SIGN_KEY) === weekKey(); } catch (e) { return false; } }
 function videoDone() { try { return STORE.get(VIDEO_KEY) === todayStr(); } catch (e) { return false; } }
 
-function grantItems(vaultN, batteryN, msg, color) {
-  INV.vault = Math.min(99, INV.vault + (vaultN || 0));
-  INV.battery = Math.min(99, INV.battery + (batteryN || 0));
+/* 41 §4：通用发放（单件）—— 站点收菜、签到、广告、任务都用它 */
+function grantItem(id, n, msg, color) {
+  const k = stockKeyOf(id);
+  if (!k) return 0;
+  const before = INV[k] | 0;
+  INV[k] = Math.min(ITEM_MAX, before + (n || 0));
+  const got = INV[k] - before;
   saveVault();
   if (msg) toast(msg, color || '#66BB6A');
   vibe('light');
+  return got;
+}
+
+/* 旧签名保留（保温箱 +N / 电瓶 +N 两件一起发）：内部转 grantItem，避免旧调用点漏改 */
+function grantItems(vaultN, batteryN, msg, color) {
+  if (vaultN) grantItem('hotbox', vaultN);
+  if (batteryN) grantItem('battery', batteryN);
+  if (msg) toast(msg, color || '#66BB6A');
+}
+
+/* 41 §5.6：「随机 1 件」按权重抽取（广告/任务/冲分用） */
+function grantRandomItem(msg, color, onlyUnlocked) {
+  const pool = [];
+  let total = 0;
+  for (let i = 0; i < ITEM_IDS.length; i++) {
+    const d = ITEM_DEFS[ITEM_IDS[i]];
+    const need = d.unlock || 1;          /* unlock=0 表示 Lv1 即解锁 */
+    if (onlyUnlocked && STATION.lv < need) continue;
+    total += d.weight;
+    pool.push({ id: ITEM_IDS[i], w: d.weight });
+  }
+  if (!pool.length) return '';
+  let r = Math.random() * total, pick = pool[0].id;
+  for (let i = 0; i < pool.length; i++) { r -= pool[i].w; if (r <= 0) { pick = pool[i].id; break; } }
+  const got = grantItem(pick, 1);
+  if (msg) toast(msg + '（' + (ITEM_DEFS[pick].name) + ' ×' + got + '）', color || '#66BB6A');
+  return pick;
 }
 
 function grantSign() {
   if (signDone()) { toast('本周已经签过了，下周再来', '#FFE082'); return false; }
   STORE.set(SIGN_KEY, weekKey());
-  grantItems(1, 1, '签到 +2');   /* 合计 +2：保温箱 +1、电瓶 +1 */
+  grantItem('hotbox', 1, '签到 +1 保温箱');   /* 41 §5.6：周签到改「保温箱 ×1」单件 */
   return true;
 }
 
 function grantVideo() {
   if (videoDone()) { toast('今天的广告奖励领过了，明天再来', '#FFE082'); return false; }
   STORE.set(VIDEO_KEY, todayStr());
-  grantItems(1, 1, '广告奖励 +2');
+  grantRandomItem('广告奖励 +1', '#66BB6A', true);   /* 41 §5.6：原 +2 件 → +1 件随机 */
   return true;
 }
 function recordDailyBest(n) {
@@ -1434,7 +1754,7 @@ function drawFood(type, cx, cy, size) {
       ctx.arc(p[0] * s, p[1] * s, 0.045 * s, 0, Math.PI * 2);
       ctx.fill();
     });
-  } else { /* 面 */
+  } else if (type === 4) { /* 面 */
     ctx.beginPath();
     ctx.arc(0, 0, 0.34 * s, 0, Math.PI);
     ctx.fillStyle = '#E8503A';
@@ -1460,6 +1780,251 @@ function drawFood(type, cx, cy, size) {
     ctx.lineTo(-0.14 * s, -0.14 * s);
     ctx.stroke();
     ctx.lineCap = 'butt';
+  } else if (type === 5) { /* 炸鸡桶：梯形桶 + 白条纹（42 §2.1） */
+    ctx.beginPath();
+    ctx.moveTo(-0.3 * s, -0.24 * s);
+    ctx.lineTo(0.3 * s, -0.24 * s);
+    ctx.lineTo(0.22 * s, 0.3 * s);
+    ctx.lineTo(-0.22 * s, 0.3 * s);
+    ctx.closePath();
+    ctx.fillStyle = '#C0392B';
+    ctx.fill();
+    fillRR(-0.32 * s, -0.34 * s, 0.64 * s, 0.13 * s, 0.05 * s, '#E74C3C');
+    ctx.fillStyle = '#FFF3D6';
+    ctx.fillRect(-0.13 * s, -0.12 * s, 0.08 * s, 0.33 * s);
+    ctx.fillRect(0.05 * s, -0.12 * s, 0.08 * s, 0.33 * s);
+    ctx.fillStyle = '#D9A441';
+    ctx.beginPath(); ctx.arc(-0.13 * s, -0.35 * s, 0.1 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0.09 * s, -0.37 * s, 0.09 * s, 0, Math.PI * 2); ctx.fill();
+  } else if (type === 6) { /* 咖啡：高杯 + 杯盖（42 §2.1） */
+    ctx.beginPath();
+    ctx.moveTo(-0.24 * s, -0.18 * s);
+    ctx.lineTo(0.24 * s, -0.18 * s);
+    ctx.lineTo(0.17 * s, 0.3 * s);
+    ctx.lineTo(-0.17 * s, 0.3 * s);
+    ctx.closePath();
+    ctx.fillStyle = '#6D4C41';
+    ctx.fill();
+    fillRR(-0.27 * s, -0.3 * s, 0.54 * s, 0.12 * s, 0.04 * s, '#3E2723');
+    fillRR(-0.2 * s, -0.04 * s, 0.4 * s, 0.14 * s, 0.03 * s, '#A1887F');
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 0.03 * s;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-0.08 * s, -0.38 * s);
+    ctx.quadraticCurveTo(-0.15 * s, -0.46 * s, -0.06 * s, -0.54 * s);
+    ctx.moveTo(0.09 * s, -0.38 * s);
+    ctx.quadraticCurveTo(0.02 * s, -0.46 * s, 0.11 * s, -0.54 * s);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+  } else if (type === 7) { /* 包子：圆球 + 顶部褶（42 §2.1） */
+    ctx.beginPath();
+    ctx.arc(0, 0.04 * s, 0.3 * s, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFF8E7';
+    ctx.fill();
+    ctx.strokeStyle = '#E8DCC0';
+    ctx.lineWidth = 0.03 * s;
+    ctx.stroke();
+    ctx.strokeStyle = '#D9C9A5';
+    ctx.lineWidth = 0.035 * s;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, -0.24 * s); ctx.lineTo(0, -0.06 * s);
+    ctx.moveTo(-0.02 * s, -0.2 * s); ctx.lineTo(-0.17 * s, -0.04 * s);
+    ctx.moveTo(0.02 * s, -0.2 * s); ctx.lineTo(0.17 * s, -0.04 * s);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+  } else if (type === 8) { /* 烤串：长签斜穿 + 方块（42 §2.1） */
+    ctx.strokeStyle = '#C8A165';
+    ctx.lineWidth = 0.05 * s;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-0.28 * s, 0.34 * s);
+    ctx.lineTo(0.3 * s, -0.34 * s);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+    const chunks = [[-0.13, 0.12], [0.01, -0.02], [0.15, -0.16]];
+    for (let i = 0; i < chunks.length; i++) {
+      fillRR(chunks[i][0] * s - 0.1 * s, chunks[i][1] * s - 0.1 * s, 0.2 * s, 0.2 * s, 0.04 * s,
+        i === 1 ? '#8D6E63' : '#A0522D');
+    }
+    ctx.beginPath(); ctx.arc(-0.28 * s, 0.34 * s, 0.045 * s, 0, Math.PI * 2);
+    ctx.fillStyle = '#6D4C41'; ctx.fill();
+  } else if (type === 9) { /* 冰淇淋：锥 + 粉球（42 §2.1） */
+    ctx.beginPath();
+    ctx.moveTo(-0.2 * s, -0.02 * s);
+    ctx.lineTo(0.2 * s, -0.02 * s);
+    ctx.lineTo(0, 0.34 * s);
+    ctx.closePath();
+    ctx.fillStyle = '#E8C98A';
+    ctx.fill();
+    ctx.strokeStyle = '#C9A45C';
+    ctx.lineWidth = 0.025 * s;
+    ctx.beginPath();
+    ctx.moveTo(-0.08 * s, 0.08 * s); ctx.lineTo(0.06 * s, 0.2 * s);
+    ctx.moveTo(0.01 * s, 0.04 * s); ctx.lineTo(-0.02 * s, 0.27 * s);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -0.12 * s, 0.22 * s, 0, Math.PI * 2);
+    ctx.fillStyle = '#F48FB1'; ctx.fill();
+    ctx.beginPath(); ctx.arc(-0.02 * s, -0.14 * s, 0.09 * s, 0, Math.PI * 2);
+    ctx.fillStyle = '#F8BBD0'; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -0.34 * s, 0.06 * s, 0, Math.PI * 2);
+    ctx.fillStyle = '#E53935'; ctx.fill();
+  } else if (type === 10) { /* 薯条：红盒 + 竖条（42 §2.1） */
+    const fr = ['#F5D76E', '#F7E08A', '#F2C94C', '#F5D76E'];
+    for (let i = 0; i < 4; i++) {
+      fillRR((-0.2 + i * 0.11) * s, (-0.36 + (i % 2) * 0.05) * s, 0.07 * s, 0.34 * s, 0.02 * s, fr[i]);
+    }
+    ctx.beginPath();
+    ctx.moveTo(-0.26 * s, -0.02 * s);
+    ctx.lineTo(0.26 * s, -0.02 * s);
+    ctx.lineTo(0.2 * s, 0.32 * s);
+    ctx.lineTo(-0.2 * s, 0.32 * s);
+    ctx.closePath();
+    ctx.fillStyle = '#D32F2F';
+    ctx.fill();
+    fillRR(-0.27 * s, -0.07 * s, 0.54 * s, 0.09 * s, 0.03 * s, '#E53935');
+    ctx.fillStyle = '#FFF3D6';
+    ctx.beginPath();
+    ctx.moveTo(-0.16 * s, 0.24 * s);
+    ctx.lineTo(-0.08 * s, 0.06 * s);
+    ctx.lineTo(0, 0.2 * s);
+    ctx.lineTo(0.08 * s, 0.06 * s);
+    ctx.lineTo(0.16 * s, 0.24 * s);
+    ctx.lineTo(0.12 * s, 0.28 * s);
+    ctx.lineTo(0.06 * s, 0.16 * s);
+    ctx.lineTo(0, 0.28 * s);
+    ctx.lineTo(-0.06 * s, 0.16 * s);
+    ctx.lineTo(-0.12 * s, 0.28 * s);
+    ctx.closePath();
+    ctx.fill();
+  } else if (type === 11) { /* 可乐：米白纸杯 + 深褐液 + 白吸管 + 细红环带（42 §2.1 改色：与薯条红盒区分） */
+    /* 杯身：一次性米白纸杯 */
+    ctx.beginPath();
+    ctx.moveTo(-0.24 * s, -0.22 * s);
+    ctx.lineTo(0.24 * s, -0.22 * s);
+    ctx.lineTo(0.18 * s, 0.32 * s);
+    ctx.lineTo(-0.18 * s, 0.32 * s);
+    ctx.closePath();
+    ctx.fillStyle = '#D9D2C4';
+    ctx.fill();
+    /* 杯口略深一档 */
+    ctx.beginPath();
+    ctx.moveTo(-0.24 * s, -0.22 * s);
+    ctx.lineTo(0.24 * s, -0.22 * s);
+    ctx.lineTo(0.232 * s, -0.15 * s);
+    ctx.lineTo(-0.232 * s, -0.15 * s);
+    ctx.closePath();
+    ctx.fillStyle = '#C9C1B2';
+    ctx.fill();
+    /* 杯内可乐液：深褐，顶部平液面 */
+    ctx.beginPath();
+    ctx.moveTo(-0.223 * s, -0.1 * s);
+    ctx.lineTo(0.223 * s, -0.1 * s);
+    ctx.lineTo(0.172 * s, 0.29 * s);
+    ctx.lineTo(-0.172 * s, 0.29 * s);
+    ctx.closePath();
+    ctx.fillStyle = '#3E2723';
+    ctx.fill();
+    /* 细红环带（保留可乐品牌感，面积小） */
+    ctx.beginPath();
+    ctx.moveTo(-0.207 * s, 0.105 * s);
+    ctx.lineTo(0.207 * s, 0.105 * s);
+    ctx.lineTo(0.199 * s, 0.15 * s);
+    ctx.lineTo(-0.199 * s, 0.15 * s);
+    ctx.closePath();
+    ctx.fillStyle = '#D32F2F';
+    ctx.fill();
+    /* 白色吸管（先描浅灰边，保证米白杯身上可见） */
+    ctx.strokeStyle = '#B9B1A3';
+    ctx.lineWidth = 0.12 * s;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0.09 * s, -0.18 * s);
+    ctx.lineTo(0.03 * s, -0.5 * s);
+    ctx.stroke();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 0.085 * s;
+    ctx.beginPath();
+    ctx.moveTo(0.09 * s, -0.18 * s);
+    ctx.lineTo(0.03 * s, -0.5 * s);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+    /* 气泡 2–3 个白点 */
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    [[-0.08, 0.02], [0.05, 0.16], [-0.02, 0.24]].forEach(function (p) {
+      ctx.beginPath(); ctx.arc(p[0] * s, p[1] * s, 0.022 * s, 0, Math.PI * 2); ctx.fill();
+    });
+  } else if (type === 12) { /* 卤肉饭：碗 + 深色浇头 + 半边卤蛋（42 §2.1） */
+    ctx.beginPath();
+    ctx.arc(0, 0.02 * s, 0.32 * s, 0, Math.PI);
+    ctx.fillStyle = '#FBF7EE';
+    ctx.fill();
+    fillRR(-0.34 * s, -0.03 * s, 0.68 * s, 0.08 * s, 0.03 * s, '#E0D6C2');
+    ctx.beginPath();
+    ctx.arc(0, 0.02 * s, 0.26 * s, Math.PI, Math.PI * 2);
+    ctx.fillStyle = '#6D4C41';
+    ctx.fill();
+    ctx.fillStyle = '#4E342E';
+    [[-0.1, -0.07], [0.06, -0.05], [0, -0.15]].forEach(function (p) {
+      ctx.beginPath(); ctx.arc(p[0] * s, p[1] * s, 0.045 * s, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.beginPath(); ctx.arc(-0.12 * s, -0.16 * s, 0.08 * s, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFF8E7'; ctx.fill();
+    ctx.beginPath(); ctx.arc(-0.12 * s, -0.16 * s, 0.04 * s, 0, Math.PI * 2);
+    ctx.fillStyle = '#F4A62A'; ctx.fill();
+    ctx.strokeStyle = '#2E6FA8';
+    ctx.lineWidth = 0.045 * s;
+    ctx.beginPath();
+    ctx.arc(0, 0.02 * s, 0.32 * s, Math.PI * 0.15, Math.PI * 0.85);
+    ctx.stroke();
+  } else if (type === 13) { /* 卤蛋：深棕椭圆 + 十字切口（42 §2.1） */
+    ctx.beginPath();
+    ctx.ellipse(0, 0.04 * s, 0.26 * s, 0.32 * s, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#4E342E';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(-0.06 * s, -0.1 * s, 0.1 * s, 0.13 * s, -0.5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fill();
+    ctx.strokeStyle = '#D7CCC8';
+    ctx.lineWidth = 0.04 * s;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, -0.22 * s); ctx.lineTo(0, 0.24 * s);
+    ctx.moveTo(-0.18 * s, 0.02 * s); ctx.lineTo(0.18 * s, 0.02 * s);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+  } else { /* 14 三明治：三角双层 + 牙签（42 §2.1） */
+    ctx.beginPath();
+    ctx.moveTo(0, -0.34 * s);
+    ctx.lineTo(0.36 * s, 0.26 * s);
+    ctx.lineTo(-0.36 * s, 0.26 * s);
+    ctx.closePath();
+    ctx.fillStyle = '#F5D76E';
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    fillRR(-0.34 * s, -0.02 * s, 0.68 * s, 0.07 * s, 0.02 * s, '#7CB342');
+    fillRR(-0.34 * s, 0.07 * s, 0.68 * s, 0.07 * s, 0.02 * s, '#E53935');
+    fillRR(-0.34 * s, 0.16 * s, 0.68 * s, 0.06 * s, 0.02 * s, '#F8BBD0');
+    ctx.restore();
+    ctx.strokeStyle = '#D4A93C';
+    ctx.lineWidth = 0.035 * s;
+    ctx.beginPath();
+    ctx.moveTo(0, -0.34 * s);
+    ctx.lineTo(0.36 * s, 0.26 * s);
+    ctx.lineTo(-0.36 * s, 0.26 * s);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.strokeStyle = '#8D6E63';
+    ctx.lineWidth = 0.03 * s;
+    ctx.beginPath();
+    ctx.moveTo(0, -0.34 * s);
+    ctx.lineTo(0, -0.48 * s);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -0.5 * s, 0.045 * s, 0, Math.PI * 2);
+    ctx.fillStyle = '#E53935'; ctx.fill();
   }
   ctx.restore();
 }
@@ -1951,15 +2516,15 @@ function effectCells(type, r, c) {
 
 /* 棋盘上数量最多的颜色（彩虹清色目标，§3.6-2）；空盘返回 -1 */
 function mostColor() {
-  const cnt = new Array(TYPES).fill(0);
+  const cnt = new Array(FOOD_N).fill(0);
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const t = S.grid[r][c];
-      if (t >= 0 && t < TYPES) cnt[t]++;
+      if (t >= 0 && t < FOOD_N) cnt[t]++;
     }
   }
   let best = -1, bestN = 0;
-  for (let t = 0; t < TYPES; t++) if (cnt[t] > bestN) { bestN = cnt[t]; best = t; }
+  for (let t = 0; t < FOOD_N; t++) if (cnt[t] > bestN) { bestN = cnt[t]; best = t; }
   return bestN > 0 ? best : -1;
 }
 
@@ -2006,7 +2571,7 @@ function applyClear(clearSet, groups) {
   for (let i = 0; i < cells.length; i++) {
     const rc = keyRC(cells[i]), r = rc[0], c = rc[1];
     const t = S.grid[r][c];
-    if (t >= 0 && t < TYPES) {
+    if (t >= 0 && t < FOOD_N) {
       /* R10-B17：单项 12 份封顶，满了只提示、不扣步、不报错 */
       /* v0.98.24（老大规则）：订单需要的类型 → 直接进订单，不进备餐台、不受池上限影响。
        * 视觉沿用 flyInv 的「飞向最需要该类型的订单卡」终点，不另画一套。 */
@@ -2140,6 +2705,23 @@ function findHint() {
   return null;
 }
 
+/* 42 号：本关棋盘可用单品池。dishSet 优先（当前只有 L1 配）；否则沿用旧口径 0..types-1。
+ * 旧 L2–L16 的 types 都是 5 → 返回 [0,1,2,3,4]，与旧 randInt(TYPES) 完全一致，行为零变化。 */
+function levelPoolTypes() {
+  if ((S.mode === 'level' || S.mode === 'daily' || S.mode === 'endless') && S.levelCfg && S.levelCfg.dishSet && S.levelCfg.dishSet.length) {
+    return S.levelCfg.dishSet;
+  }
+  const lv = S.levelCfg;
+  const n = clamp(lv && lv.types != null ? lv.types : TYPES, 1, TYPES);
+  const out = [];
+  for (let t = 0; t < n; t++) out.push(t);
+  return out;
+}
+function randPoolType() {
+  const p = (S.foodPool && S.foodPool.length) ? S.foodPool : [0, 1, 2, 3, 4];
+  return p[randInt(p.length)];
+}
+
 function newGrid() {
   let g;
   /* R6：先在循环前建好 S.sp（hasMove/findMatches 会在下面被调用） */
@@ -2156,7 +2738,7 @@ function newGrid() {
       for (let c = 0; c < COLS; c++) {
         let t;
         do {
-          t = randInt(TYPES);
+          t = randPoolType();
         } while (
           (c >= 2 && g[r][c - 1] === t && g[r][c - 2] === t) ||
           (r >= 2 && g[r - 1][c] === t && g[r - 2][c] === t)
@@ -2242,7 +2824,7 @@ async function trySwap(r1, c1, r2, c2) {
     S.busy = false;
     return;
   }
-  if (S.mode === 'level') S.moves = Math.max(0, S.moves - 1); /* Mode B：仅有效交换扣步（沿用 v0.9.5 口径） */
+  if (S.mode === 'level' || S.mode === 'daily') S.moves = Math.max(0, S.moves - 1); /* Mode B / 每日冲分：仅有效交换扣步 */
   sfx('swap'); /* F-01：有效交换轻「嗒」 */
   vibe('light'); /* A5：交换成功轻震动 */
   /* 方案 A：本次消除序列从基础音 C5 重新起阶梯 —— 上一次交换连锁升到的高音绝不带进这一次
@@ -2275,7 +2857,7 @@ function dropAndFill() {
       write--;
     }
     for (let r2 = write; r2 >= 0; r2--) {
-      g[r2][c] = randInt(TYPES);
+      g[r2][c] = randPoolType();
       v[r2][c] = { dx: 0, dy: -(r2 + 1) * CELL, s: 1, sTarget: 1 };
       if (S.sp) { S.sp[r2][c] = SP.NONE; S.spMeta[r2][c] = null; }
     }
@@ -2323,7 +2905,11 @@ function flyInv(type, r, c, delay, slotIdx) {
       if (need > 0 && need > bestNeed) { bestNeed = need; targetOrder = i; }
     }
   }
-  if (targetOrder >= 0) { tx = ORDER_X[targetOrder] + ORDER_W / 2; ty = ORDER_Y + 104; }
+  if (targetOrder >= 0) {
+    /* 42 号：套餐卡的配方格在 y+52..+118，飞行终点对齐配方格行中心；旧卡仍是图标中心 y+104 */
+    tx = ORDER_X[targetOrder] + ORDER_W / 2;
+    ty = ORDER_Y + (S.orders[targetOrder].setId ? 84 : 104);
+  }
   /* v0.98.14：混装池 —— 有明确槽位就飞向池子第 slotIdx 格 */
   if (slotIdx != null) {
     const sp = poolSlotXY(slotIdx);
@@ -2781,7 +3367,7 @@ async function resolve(swap, spSwap) {
     clearSet.forEach(function (k) { cells.push(keyRC(k)); });
     S.cleared += cells.length; /* U-8：S.cleared 计入 AOE 扩展格 */
     sfxClear(runLen || longestRun(cells), chain);
-    if (chain >= 2) { S.combo = chain; S.comboT = COMBO_T; }
+    if (chain >= 2) { S.combo = chain; S.comboT = COMBO_T; if (chain > (S.maxCombo || 0)) S.maxCombo = chain; }
     /* R17-1：有特殊块触发时走波形过程感；额外时长用 spFxFreeze 冻结，游戏时间成本仍 210ms */
     const fx = hasSpCell ? buildSpFxWaves(clearSet, swap) : null;
     if (fx) {
@@ -2837,7 +3423,7 @@ async function resolve(swap, spSwap) {
 }
 /* V1.1-3 P0-1：洗牌必须同样过 C2/C3（墙/单行道下洗牌也可能死局）。
  * 失败重生成最多 20 次；仍失败只 console.error（不 throw、不白屏），并保留最后一次盘面。 */
-function reshuffle() {
+function reshuffle(opts) {
   const needCheck = S.mode === 'level' && S.levelCfg && S.levelCfg.layers != null;
   let ok = false, lastErr = null;
   for (let i = 0; i < 20; i++) {
@@ -2853,7 +3439,7 @@ function reshuffle() {
   }
   lyRebuildCells(); /* v0.98.30：洗牌后标记跟着新盘面重布，避免「新食材落地被冻」 */
   fillVis();
-  S.floats.push({ x: W / 2, y: BOARD_Y + 200, text: '重新洗牌', color: '#FFE082', t: 0 });
+  S.floats.push({ x: W / 2, y: BOARD_Y + 200, text: (opts && opts.text) || '重新洗牌', color: '#FFE082', t: 0 });
 }
 
 /* ---------------- 订单 ---------------- */
@@ -2883,9 +3469,64 @@ function orderRecord(items, hot, rush) {
  * ② 标准单：typeN ∈ [typeMin,typeMax]，每槽 need ∈ [needMin,needMax]，从 cfg.types 种里抽；
  * ③ rush 概率 → 保温窗 rushHot（不进红区双响以外的新逻辑）；
  * ④ twin 概率 → 双拼 2 种 × 2 槽 × need（4 槽 12 元素），与 rush 可同命中，形态以 twin 为准。 */
+/* 42 §3.1：套餐单。首单用 sets[0] 的教学版（件数不变、hotFirst）；
+ * 后续从 sets 抽且同关不连续重复同一套餐。rush / B2 仍作用在整张卡上（急单 = 整卡窗变短）。
+ * S2 / T25：twin 改为「4 件双人套餐」——命中时优先抽本关 4 件套餐（如 set 12）；
+ * 本关没有 4 件套餐（L4/L7 等）则把当前 3 件套餐复制首项成 4 格（双人份），
+ * 保持「4 槽 × 12 份」的旧 twin 压力，且配方仍 ⊆ dishSet。 */
+function newSetOrder(lv, first) {
+  const ids = lv.sets;
+  const four = ids.filter(function (id) {
+    const d = SET_BY_ID[id];
+    return d && d.items.length >= 4;
+  });
+  const twin = !first && rngNow() < (lv.twin || 0);
+  let sid;
+  if (twin && four.length) {
+    const pool = four.filter(function (id) { return id !== S.lastSetId; });
+    const from = pool.length ? pool : four;
+    sid = from[randInt(from.length)];
+  } else if (first) {
+    sid = ids[0];
+  } else {
+    const pool = ids.filter(function (id) { return id !== S.lastSetId; });
+    const from = pool.length ? pool : ids;
+    sid = from[randInt(from.length)];
+  }
+  S.lastSetId = sid;
+  const def = SET_BY_ID[sid] || SETS[0];
+  const need = lv.need != null ? lv.need : 3;
+  let items = def.items.map(function (t) { return { type: t, need: need, got: 0 }; });
+  let oname = def.name;
+  if (twin && items.length < 4) {
+    /* 双人份：首项复制一格（仍是该套餐单品，配方不越 dishSet） */
+    items = items.concat([{ type: items[0].type, need: need, got: 0 }]);
+    oname = def.name + '·双人';
+  }
+  maybeTeachSet(def.id);
+  /* B2 强制急单：下一张补位单 15s 窗 + 金币×2（沿用旧语义，只在非首单生效） */
+  if (!first && S.forceRush && !S.b2Fired) {
+    S.forceRush = false;
+    S.b2Fired = true;
+    const bo = orderRecord(items, B2_HOT, true);
+    bo.b2 = true; bo.goldX2 = true; bo.setId = def.id; bo.name = oname;
+    if (twin) bo.twin = true;
+    S.b2Flash = 0.9;
+    return bo;
+  }
+  const rush = !first && rngNow() < (lv.rush || 0);
+  const o = orderRecord(items, first ? lv.hotFirst : (rush ? lv.rushHot : lv.hot), rush);
+  o.setId = def.id;
+  o.name = oname;
+  if (twin) o.twin = true;
+  return o;
+}
+
 function newLevelOrder() {
   const lv = S.levelCfg || levelCfg(S.level);
   const first = S.levelSpawned === 1; /* 调用方先 ++ 再建单：首单 = 1 */
+  /* 42 号 S1：配了 sets 的关走套餐结构（当前只有 L1）；L2–L16 无 sets，继续走下面旧逻辑 */
+  if (lv.sets && lv.sets.length) return newSetOrder(lv, first);
   if (first) {
     /* v0.98.29 Bug1：首单不再写死「汉堡+奶茶」，从本关可用类型随机取 2 种（need 仍 2） */
     const fpool = [];
@@ -2935,7 +3576,7 @@ function newLevelOrder() {
 }
 function newOrder() {
   S.orderNo++;
-  if (S.mode === 'level') return newLevelOrder();
+  if (S.mode === 'level' || S.mode === 'daily' || S.mode === 'endless') return newLevelOrder();
   /* ① 首单教学单：2 种 × 2 个、保温 34s；标准单 3/4 种 ×（3 + 0/1） */
   const first = S.orderNo === 1;
   const n = first ? 2 : 3 + (Math.random() < 0.35 ? 1 : 0);
@@ -3032,7 +3673,7 @@ function checkOrders() {
     }
   }
   /* Mode B：有限池全部结算（送达或凉透）→ 本关结束；最后一张卡的 0.6s 终态停留也要看得见 */
-  if (S.mode === 'level' && S.delivered + S.bad + S.refused >= S.levelCfg.orders) {
+  if ((S.mode === 'level' || S.mode === 'daily') && S.delivered + S.bad + S.refused >= S.levelCfg.orders) {
     let holding = false;
     for (let i = 0; i < S.orders.length; i++) {
       if (S.orders[i] && S.orders[i].done) holding = true;
@@ -3043,7 +3684,21 @@ function checkOrders() {
 
 function tickOrders(dt) {
   /* ① 每槽预约条：空槽到点按本槽倒计时派单（Mode A 逻辑原样保留）。 */
-  if (S.mode === 'level') {
+  if (S.mode === 'endless') {
+    /* S6：本波派满 waveTotal 单为止；槽错峰 nextAt 由 endlessStartWave 设为 0/1.2/2.4s */
+    for (let i = 0; i < S.orders.length; i++) {
+      if (S.orders[i]) continue;
+      if (S.waveSpawned >= S.waveTotal) continue;
+      if (S.elapsed < S.nextAt[i]) continue;
+      if (S.elapsed < S.lastSpawn + 0.8) continue;
+      S.levelSpawned++;
+      S.orders[i] = newOrder();
+      S.orders[i].bornAt = S.elapsed;
+      S.orders[i].readyAt = S.elapsed + ENTER_GUARD;
+      S.lastSpawn = S.elapsed;
+      S.waveSpawned++;
+    }
+  } else if (S.mode === 'level' || S.mode === 'daily') {
     /* Mode B：3 槽并行 + 有限订单池。开槽错峰 LEVEL_STAGGER [0,4,8]；
      * 送达补位 3s、凉单补位 5s（checkOrders / 凉单分支写 nextAt，复用 REFILL_DONE/REFILL_FAIL）；
      * 派满 N 单不再派（无终场停派）。 */
@@ -3112,7 +3767,7 @@ function tickOrders(dt) {
         S.orders[i] = null; /* 终态停留结束才清槽（C22/C23） */
         if (wasRefused) S.nextAt[i] = Infinity;   /* N1：拒单槽永不补位 */
         else if (S.nextAt[i] < S.elapsed) S.nextAt[i] = S.elapsed; /* R17-A：送达立刻补位，不再等 3s */
-        if (S.mode === 'level') checkGameEnd(); /* 最后一张卡的终态停留跑完再结算 */
+        if (S.mode === 'level' || S.mode === 'daily') checkGameEnd(); /* 最后一张卡的终态停留跑完再结算 */
       }
       continue;
     }
@@ -3135,6 +3790,11 @@ function tickOrders(dt) {
       o.done = true;
       S.bad++;
       sfx('fail'); /* F-01：凉单下坠 */
+      if (S.mode === 'endless') {
+        S.miss = (S.miss || 0) + 1;
+        toast('漏单 ' + S.miss + ' / ' + ENDLESS_MAX_MISS, '#FF5252');
+        if (S.miss >= ENDLESS_MAX_MISS) { endGame('miss'); return; }
+      }
       /* ③B 凉单退还 50% 已投餐品（向下取整），损失量在卡位飘 -N */
       let lost = 0;
       for (let k = 0; k < o.items.length; k++) {
@@ -3194,7 +3854,7 @@ function updateDeliveries(dt) {
  * Mode B（V0.95）：步数唯一硬约束 —— 订单全部结算（送达或凉）或步数耗尽即结束；无时间约束。 */
 function checkGameEnd() {
   if (S.phase !== 'playing') return;
-  if (S.mode === 'level') {
+  if (S.mode === 'level' || S.mode === 'daily') {
     if (S.delivered + S.bad + S.refused >= S.levelCfg.orders) { endGame('orders'); return; }
     if (S.moves <= 0) { endGame('moves'); return; }
     return;
@@ -3209,6 +3869,16 @@ function endGame(reason) {
   S.drag = null;
   S.busy = false;
   sfx('over'); /* F-01：结算下行两音 */
+  if (S.mode === 'endless') {
+    /* S6/T16：无尽结算（分数 / 波数 / 复活资格 / 金币），不写星/通关 */
+    endEndless(reason);
+    return;
+  }
+  if (S.mode === 'daily') {
+    /* S5/T13：冲分结算 —— 只发金币，不写星 / 不写通关 / 不写进度 */
+    endDaily();
+    return;
+  }
   if (S.mode === 'level') {
     endLevelMode(reason);
     S.coins = Math.floor(S.coins * (1 + stationCoinPct())); /* 19 §7.4：只乘结算，不进 freshSum */
@@ -3243,6 +3913,147 @@ function endGame(reason) {
  * ③ 送达率 ≥70% → 1★（步数耗尽走这条也算过关，只是文案是「险过」）
  * ④ 否则 0★ = 未过关
  * T3 逐关给（LEVELS[i].t3，待规格；null = 3★ 暂不可达）。 */
+/* ===== S5：每日冲分结算（T13 计分 + 奖励；T14 冲分榜） =====
+ * 只写：冲分榜 BOARD_SCORE_KEY、当日记录 DAILY_RUN_KEY、金币。
+ * 不写：LEVEL_STARS / 关卡榜 / 通关数 / 星级 / 无尽榜。 */
+function endDaily() {
+  const score = dailyScoreOf();
+  const sp = S.spCnt ? (S.spCnt.rocket + S.spCnt.rainbow + S.spCnt.bomb) : 0;
+  const combo = S.maxCombo || 0;
+  const movesLeft = Math.max(0, Math.floor(S.moves || 0));
+  const st = dailyState();
+  const prevBest = st.best;
+  if (score > st.best) {
+    st.best = score;
+    st.bestSteps = movesLeft;
+    st.bestCombo = combo;
+  }
+  const tier = dailyRewardTier(score);
+  const reward = Math.max(0, tier - st.claimedMax);
+  st.claimedMax = Math.max(st.claimedMax, tier);
+  dailySaveState(st);
+  /* 冲分榜：只进 BOARD_SCORE_KEY（三榜隔离） */
+  boardPush(BOARD_SCORE_KEY, { date: st.date, score: score, steps: movesLeft, combo: combo, at: Date.now() });
+  if (S.coins > 0) addCoins(Math.floor(S.coins)); /* 局内送达金币照发 */
+  if (reward > 0) addCoins(reward);               /* 档位奖励（每天累计档差） */
+  S.dailyScore = score;
+  S.dailyReward = reward;
+  S.dailyBest = st.best;
+  S.dailyPrevBest = prevBest;
+  S.dailyTier = tier;
+  S.dailyMovesLeft = movesLeft;
+  S.dailyCombo = combo;
+  S.dailySp = sp;
+  S.dailyFresh = S.delivered > 0 ? S.freshSum / S.delivered : 0;
+  S.setTip = null;
+  S.setTipPending = [];
+}
+
+/* ================= S6：无尽挑战（T15 波次 / T16 结束与复活 / T17 榜） =================
+ * 规则见 39 号 §5：每波 30s，W1–W3 三单；W4–W6 四单 28s；W7–W9 四单 26s + 双拼 0.2；
+ * W10–W12 五单 24s；W13–W15 五单 22s；W16+ 每 3 波 +1 单（封顶 6）/ −1s（下限 18s）。
+ * 失败：累计 3 次漏单（订单超时未送达 = 凉单）；每局 1 次复活（消耗 1 件保温箱）。
+ * 只写无尽榜 BOARD_ENDLESS_KEY，不写关卡进度 / 星 / 冲分数据。 */
+const ENDLESS_MAX_MISS = 3;
+const ENDLESS_WAVE_SEC = 30;
+const ENDLESS_REVIVE = { x: W / 2 - 220, y: 1120, w: 440, h: 96 };
+const ENDLESS_HOME = { x: W / 2 - 150, y: 1400, w: 300, h: 72 };
+const ENDLESS_CFG = {
+  dishSet: [0, 10, 11], sets: [1, 2], need: 3,
+  orders: 99, hot: 30, hotFirst: 30,
+  typeMin: 3, typeMax: 4, needMin: 3, needMax: 4,
+  twin: 0, rush: 0, penalty: 0, layers: null, t3: null,
+};
+function endlessWaveCfg(w) {
+  if (w <= 3) return { orders: 3, hot: 30, twin: 0 };
+  if (w <= 6) return { orders: 4, hot: 28, twin: 0 };
+  if (w <= 9) return { orders: 4, hot: 26, twin: 0.2 };
+  if (w <= 12) return { orders: 5, hot: 24, twin: 0.2 };
+  if (w <= 15) return { orders: 5, hot: 22, twin: 0.25 };
+  const k = Math.floor((w - 16) / 3);            /* W16 起每 3 波一档 */
+  return { orders: Math.min(6, 6 + k), hot: Math.max(18, 21 - k), twin: 0.25 };
+}
+function endlessBestScore() {
+  const b = boardLoad(BOARD_ENDLESS_KEY);
+  return b.length ? (b[0].score || 0) : 0;
+}
+function endlessStartWave(w) {
+  S.wave = w;
+  const c = endlessWaveCfg(w);
+  S.waveTotal = c.orders;
+  S.waveT = ENDLESS_WAVE_SEC;
+  S.waveSpawned = 0;
+  S.waveBaseD = S.delivered;
+  S.waveBaseB = S.bad;
+  S.waveBanner = 1.4;
+  ENDLESS_CFG.hot = c.hot;
+  ENDLESS_CFG.hotFirst = c.hot;
+  ENDLESS_CFG.twin = c.twin;
+  const now = S.elapsed;
+  for (let i = 0; i < S.orders.length; i++) {
+    S.orders[i] = null;
+    S.nextAt[i] = now + i * 1.2;                  /* 3 槽错峰 0 / 1.2 / 2.4s */
+  }
+  S.lastSpawn = now - SPAWN_GAP;
+  /* S6.1：波次反馈只保留棋盘中央横幅 + 音效/震动；底部 toast 会压住操作提示行，删掉 */
+  vibe('medium');
+  sfx('deliver');
+}
+function endlessNextWave() {
+  if (S.miss >= ENDLESS_MAX_MISS) { endGame('miss'); return; }
+  endlessStartWave(S.wave + 1);
+}
+function endlessTick(dt) {
+  if (S.mode !== 'endless' || S.phase === 'over') return;
+  if (S.waveBanner > 0) S.waveBanner = Math.max(0, S.waveBanner - dt);
+  S.waveT -= dt;
+  const done = (S.delivered - S.waveBaseD) + (S.bad - S.waveBaseB) + (S.refused - (S.waveBaseR || 0));
+  S.waveDone = done;
+  if (done >= S.waveTotal) { endlessNextWave(); return; }
+  if (S.waveT <= 0) {
+    const remain = Math.max(0, S.waveTotal - done);
+    S.miss += remain;
+    for (let i = 0; i < S.orders.length; i++) S.orders[i] = null;
+    toast('第 ' + S.wave + ' 波超时 · 漏 ' + remain + ' 单', '#FF5252');
+    if (S.miss >= ENDLESS_MAX_MISS) { endGame('miss'); return; }
+    endlessStartWave(S.wave + 1);
+  }
+}
+function endEndless(reason) {
+  const score = (S.delivered || 0) * 10 + (S.wave || 1) * 100 + (S.maxCombo || 0) * 5;
+  const prevBest = endlessBestScore();
+  boardPush(BOARD_ENDLESS_KEY, {
+    score: score, wave: S.wave || 1, delivered: S.delivered || 0, at: Date.now(),
+  });
+  S.endlessScore = score;
+  S.endlessBest = Math.max(prevBest, score);
+  S.endlessPrevBest = prevBest;
+  S.endlessWave = S.wave || 1;
+  S.endlessDelivered = S.delivered || 0;
+  S.endlessCanRevive = !S.revived && INV.vault > 0;
+  /* 39 §5.4：送达 × 8 金币（局内已累在 S.coins），单局上限 200 */
+  S.endlessCoin = Math.min(200, Math.floor(S.coins || 0));
+  if (S.endlessCoin > 0) addCoins(S.endlessCoin);
+  S.setTip = null;
+  S.setTipPending = [];
+}
+function reviveEndless() {
+  if (!S.endlessCanRevive || S.revived) return false;
+  if (INV.vault <= 0) { toast('保温箱用完了，不能复活', '#FFE082'); return false; }
+  INV.vault -= 1;
+  saveVault();
+  S.revived = true;
+  S.miss = 0;
+  S.phase = 'playing';
+  S.drag = null;
+  S.busy = false;
+  S.overFx = 0;
+  S.endlessCanRevive = false;
+  toast('复活成功 · 保温箱 -1', '#66BB6A');
+  endlessStartWave((S.wave || 1) + 1);
+  return true;
+}
+
 function endLevelMode(reason) {
   const cfg = S.levelCfg;
   const total = cfg.orders;
@@ -3271,22 +4082,63 @@ function endLevelMode(reason) {
 }
 
 function startGame(levelArg) {
+  /* S5：每日冲分次数闸门（入口已拦，这里双保险；重开也走这里） */
+  if (S.mode === 'daily' && dailyRunsLeft() <= 0) {
+    S.phase = 'title';
+    S.mode = 'rush';
+    toast('今日次数已用完 · 明天再来', '#FFE082');
+    return;
+  }
   S.gen++; /* 让上一局还在 await 里的 resolve / trySwap 自行退出 */
   sfxReset(); /* F-01：新局重置连消音高阶梯，避免上一局的最高音延续过来 */
   /* V0.95 Mode B：从关卡列表进入时按参数切关；重开沿用当前关 */
   if (S.mode === 'level' && levelArg) S.level = clamp(levelArg, 1, LEVEL_COUNT);
-  S.levelCfg = S.mode === 'level' ? levelCfg(S.level) : null;
+  if (S.mode === 'daily') {
+    /* S5/T12：日种子只影响本模式（盘面 + 订单 RNG），同日多次开局完全一致 */
+    dailyRngFn = mulberry32(dailyHash(dailySeedStr()));
+    S.maxCombo = 0;
+    S.dailyScore = 0;
+    dailyConsumeRun();
+  } else {
+    dailyRngFn = null;
+  }
+  S.levelCfg = S.mode === 'level' ? levelCfg(S.level)
+    : (S.mode === 'daily' ? DAILY_CFG : (S.mode === 'endless' ? ENDLESS_CFG : null));
+  /* 42 号：棋盘可用单品池（必须在 newGrid 之前定好）+ 套餐单「不连续重复」记录 */
+  S.foodPool = levelPoolTypes();
+  S.lastSetId = 0;
+  S.setTip = null;
+  S.setTipPending = [];
   S.orderNo = 0;
   S.grid = [];
   S.vis = [];
   newGrid();
-  /* V1.1-1 阶段二：盘面已生成 → C2/C3 校验。失败只告警（玩家继续能玩），不 throw、不白屏。 */
-  if (S.mode === 'level' && S.levelCfg && S.levelCfg.layers != null) {
-    try {
-      assertBoardSolvable(S.grid, S.levelCfg);
+  /* V1.1-1 阶段二：盘面已生成 → C2/C3 校验。失败只告警（玩家继续能玩），不 throw、不白屏。
+   * S2 / T25：assertSetConfig 对所有关无条件跑（配方 ⊆ dishSet），不依赖 layers。
+   * S2：套餐换色后 C3「开局合法交换 ≥3」偶尔不足（L11/L13 实测），给层关最多 20 次重生成，
+   * 仍失败才告警——不改变无层关的行为。 */
+  if (S.mode === 'level' && S.levelCfg) {
+    let cfgOk = true;
+    let cfgErr = null;
+    try { assertSetConfig(S.levelCfg); } catch (e0) { cfgOk = false; cfgErr = e0; }
+    if (cfgOk && S.levelCfg.layers != null) {
+      let solvable = false;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        try {
+          assertBoardSolvable(S.grid, S.levelCfg);
+          solvable = true;
+          break;
+        } catch (e1) {
+          cfgErr = e1;
+          if (attempt < 19) newGrid();
+        }
+      }
+      cfgOk = solvable;
+    }
+    if (cfgOk) {
       S.layerWarn = null;
-    } catch (e2) {
-      S.layerWarn = { reason: String((e2 && e2.message) || e2), at: 0 };
+    } else {
+      S.layerWarn = { reason: String((cfgErr && cfgErr.message) || cfgErr), at: 0 };
       if (typeof console !== 'undefined' && console.error) console.error('[layers] 关卡不可解：' + S.layerWarn.reason);
     }
   } else {
@@ -3297,11 +4149,11 @@ function startGame(levelArg) {
   lyInstall(S.levelCfg ? S.levelCfg.layers : null);
   S.pool = [];
   S.poolBonusTemp = 0;
-  S.inv = new Array(TYPES).fill(0);
+  S.inv = new Array(FOOD_N).fill(0);
   S.trashT = 0; S.trashPop = 0;
   S.poolFullAt = -99; /* v0.98.22：满格提示 5 秒限流（toast 与飘字同源） */
-  if (S.mode === 'level') {
-    /* Mode B：3 槽并行 + 有限订单池。开槽错峰 [0,4,8]（LEVEL_STAGGER），
+  if (S.mode === 'level' || S.mode === 'daily' || S.mode === 'endless') {
+    /* Mode B / 每日冲分 / 无尽挑战：3 槽并行 + 有限订单池。开槽错峰 [0,4,8]（LEVEL_STAGGER），
      * 首单由 tickOrders 在 elapsed=0 派（newLevelOrder 用 levelSpawned===1 判教学单）。 */
     S.orders = [null, null, null];
     S.levelSpawned = 0;
@@ -3310,12 +4162,19 @@ function startGame(levelArg) {
     /* v0.98.21：首单立刻派 —— 教学卡 masking 期间不跑 tickOrders，等不到 elapsed=0 那一刻，
      * 玩家进局看到的是三个「派单中」空槽。这里先 ++（newLevelOrder 用 levelSpawned===1 判教学单）
      * 再建单，bornAt/readyAt 与 tickOrders 同口径；第 2/3 槽仍按 LEVEL_STAGGER [4,8] 错峰。 */
-    S.levelSpawned++;
-    S.orders[0] = newOrder();
-    S.orders[0].bornAt = 0;
-    S.orders[0].readyAt = 0 + ENTER_GUARD;
-    S.lastSpawn = 0;
-    S.nextAt[0] = 0;
+    if (S.mode === 'endless') {
+      /* S6：无尽由 endlessStartWave(1) 统一建波（在 startGame 末尾、elapsed=0 之后） */
+      S.wave = 1; S.miss = 0; S.revived = false; S.waveDone = 0; S.waveBaseR = 0;
+      S.maxCombo = 0; S.waveBanner = 0;
+      S.nextAt = [0, 1.2, 2.4];
+    } else {
+      S.levelSpawned++;
+      S.orders[0] = newOrder();
+      S.orders[0].bornAt = 0;
+      S.orders[0].readyAt = 0 + ENTER_GUARD;
+      S.lastSpawn = 0;
+      S.nextAt[0] = 0;
+    }
   } else {
     /* ① 起手错峰：首单 0s 立即进场（教学单），第 2/3 单 6s / 12s 进场 */
     S.orders = [newOrder(), newOrder(), newOrder()];
@@ -3328,8 +4187,8 @@ function startGame(levelArg) {
   }
   S.elapsed = 0;
   /* Mode B 无时间约束：S.time 恒 0 且不递减、不参与判定/绘制；Mode A 仍是 TIME_MAX */
-  S.time = S.mode === 'level' ? 0 : TIME_MAX;
-  S.moves = S.mode === 'level' ? S.levelCfg.moves : Infinity;
+  S.time = S.mode === 'level' ? 0 : (S.mode === 'daily' || S.mode === 'endless' ? Infinity : TIME_MAX);
+  S.moves = S.mode === 'level' ? S.levelCfg.moves : (S.mode === 'daily' ? DAILY_MOVES : Infinity);
   S.coins = 0;
   S.delivered = 0;
   S.bad = 0;
@@ -3346,17 +4205,12 @@ function startGame(levelArg) {
   S.cleared = 0;      /* 探针埋点：新局从 0 开始累计 */
   S.goalHit = 0;      /* 目标高光只在本局首次达成时触发 */
   S.levelEndReason = '';
-  /* R9a/R10：按局前装备生成 2 槽（空槽 = ''，局内画「未装备」灰槽） */
-  S.equip = EQUIP.slice(0, 2);
-  S.items = [{ id: S.equip[0] || '' }, { id: S.equip[1] || '' }];
-  S.equipPick = null;
+  /* S7b：局内道具条直接读背包（INV 6 件），不再按局前装备生成槽位 */
   S.overFx = 0;
   S.itemUsed = {};
-  S.itemUseLeft = 1;
+  S.previewShow = null;
   S.gamesPlayed = (S.gamesPlayed || 0) + 1;
   S.stationOpen = false;
-  while (EQUIP.length < stationSlot()) EQUIP.push('');
-  S.equip = EQUIP.slice(0, stationSlot());
   S.orderOpLeft = 1;
   S.refused = 0;
   S.itemPick = null;
@@ -3400,6 +4254,7 @@ function startGame(levelArg) {
   S.comboName = '';
   S.shake = 0;
   FX.reset(); /* F-02：重开清空粒子/白环，不串局 */
+  if (S.mode === 'endless') endlessStartWave(1); /* S6：开局即第 1 波 */
   S.busy = false;
   S.phase = 'playing';
   /* 裁定 3：入场过渡 1.3s；期间 update 早退，局时/订单保温/连锁全部冻结，不白走 1.3 秒 */
@@ -3408,7 +4263,7 @@ function startGame(levelArg) {
    * V1.1-2：机制卡排最前（28 §5「机制卡优先」），否则会被 CARD_MAX_PER_LEVEL=2 挤掉。 */
   if (S.mode === 'level' && LY.card) openCard(LY.card);
   if (S.mode === 'level') openCard('a7_refuse');
-  if ((S.gamesPlayed || 0) >= 1 && stationSlot() > 0) openCard('item_bar');
+  if ((S.gamesPlayed || 0) >= 1) openCard('item_bar');
   /* v0.98.20：老玩家（已完成首局教学）单弹一次备餐台说明；首局已由教学卡覆盖 */
   if (TUT_DONE) openCard('pool_first');
   /* R4：清空反馈层；教学引导全局只出一次（AUTO 演示与已完成玩家不弹） */
@@ -3445,6 +4300,14 @@ function update(dt) {
   } else {
     if (S.cardGap > 0) S.cardGap = Math.max(0, S.cardGap - dt);
     tryNextCard();
+  }
+  /* S2 / T05：套餐教学条 —— 不冻结、不阻塞；遮罩清空后才从队列取出一张 */
+  if (S.setTip) {
+    S.setTip.t += dt;
+    if (S.setTip.t >= SET_TIP_LIFE) closeSetTip();
+  } else if (S.setTipPending.length && S.introT <= 0 && !(S.tutorial > 0) && !S.card && !(S.spFxFreeze > 0)) {
+    const sid = S.setTipPending.shift();
+    S.setTip = { id: 'set_' + sid, sid: sid, t: 0 };
   }
   const masking = isMasking();
   if (S.introT > 0) S.introT = Math.max(0, S.introT - dt);
@@ -3506,8 +4369,8 @@ function update(dt) {
 
   if (!masking && (S.phase === 'playing' || S.phase === 'resolving')) {
     S.elapsed += dt; /* 局时：订单派单/补位倒计时、Mode B 3★ 用时都用它当绝对时钟 */
-    if (S.mode !== 'level') {
-      /* Mode A 时间唯一硬约束：倒计时 + 最后 10 秒心跳；Mode B 无时间，整段跳过 */
+    if (S.mode !== 'level' && S.mode !== 'daily') {
+      /* Mode A 时间唯一硬约束：倒计时 + 最后 10 秒心跳；Mode B / 每日冲分无时间，整段跳过 */
       S.time -= dt;
       if (S.time <= 0) {
         S.time = 0;
@@ -3524,6 +4387,7 @@ function update(dt) {
     updatePress(dt); /* R9b：长按 0.6s 判拒单 */
     tickOrders(dt);
     checkOrders();
+    endlessTick(dt);
   }
   if (AUTO && !masking) autoStep(dt);
 }
@@ -3562,7 +4426,7 @@ function drawVignette(a) {
 
 function drawHud() {
   /* Mode B 无时间约束：走独立 HUD（订单进度条 + 步数 + 送达 X/Y + 金币） */
-  if (S.mode === 'level') { drawHudLevel(); return; }
+  if (S.mode === 'level' || S.mode === 'daily' || S.mode === 'endless') { drawHudLevel(); return; }
   const last10 = S.time <= 10;
   /* 最后 10 秒四边泛红（alpha 随剩余时间增大；画在 HUD 之下，不遮内容） */
   if (last10) drawVignette(clamp((10 - S.time) / 10, 0, 1) * 0.25);
@@ -3634,7 +4498,7 @@ function tickSpike(dt) {
       openCard('c1_spike'); /* R17-2：L2/L10 首次尖峰开始 */
       sp.left = SPIKE_DUR;
       S.spikeFlash = 0.8; /* D5：尖峰开始 → 全板金描边脉冲（28 §8 补） */
-      toast('尖峰开始 · 金币×2 · 道具锁定', '#FFD24A');
+      toast('尖峰开始 · 金币×2', '#FFD24A');
       vibe('medium');
     }
     return;
@@ -3654,7 +4518,7 @@ function drawSpikeBanner() {
   if (!sp || sp.at < 0 || !S.levelCfg) return;
   let text = '', hot = false, t = 0;
   if (sp.left > 0) {
-    text = '尖峰 ' + sp.left.toFixed(1) + 's · 金币×2 · 道具锁定';
+    text = '尖峰 ' + sp.left.toFixed(1) + 's · 金币×2';
     hot = sp.left <= 2;
   } else if (!sp.fired && S.elapsed >= sp.at - SPIKE_WARN) {
     text = '前方爆单区 · ' + Math.max(1, Math.ceil(sp.at - S.elapsed)) + 's';
@@ -3732,7 +4596,7 @@ function b4Apply() {
   /* ② 备餐台按「池内最多的那种」逐份扣到 B4_PENALTY 或扣光（35 §7，v0.98.15） */
   let lostInv = 0;
   const order = [];
-  for (let t = 0; t < TYPES; t++) if (poolCount(t) > 0) order.push(t);
+  for (let t = 0; t < FOOD_N; t++) if (poolCount(t) > 0) order.push(t);
   order.sort(function (a, b) { return poolCount(b) - poolCount(a); });
   for (let k = 0; k < order.length && lostInv < B4_PENALTY; k++) {
     const t = order[k];
@@ -3798,7 +4662,41 @@ function drawB4Banner() {
   txt('颠了一下 ' + S.b4.warnT.toFixed(1) + 's · 3 秒内送掉任意一单', 540, 152, 18, '#FFFFFF', 'center', 'bold');
 }
 
+/* S6：无尽挑战 HUD —— 波次进度、漏单计数、波次倒计时、波次横幅 */
+function drawEndlessHud() {
+  const total = S.waveTotal || 0;
+  const done = Math.min(total, S.waveDone || 0);
+  const p = total > 0 ? clamp(done / total, 0, 1) : 0;
+  fillRR(40, 44, 1000, 26, 13, 'rgba(0,10,20,0.55)');
+  strokeRR(40.5, 44.5, 999, 25, 12.5, 'rgba(255,255,255,0.10)', 1);
+  if (p > 0.005) fillRR(40, 44, Math.max(26, 1000 * p), 26, 13, '#FF7043');
+  txtOut('第 ' + S.wave + ' 波 · 本波 ' + done + ' / ' + total + ' 单', 540, 58, 18, '#FFFFFF', 'center', undefined, 1.5, 'rgba(6,10,18,0.45)');
+  txt('第 ' + S.wave + ' 波', 44, 116, 30, '#FFE7B8', 'left');
+  const miss = S.miss || 0;
+  txtOut('漏单 ' + miss + ' / ' + ENDLESS_MAX_MISS, 540, 116, 26, miss >= 2 ? C.red : '#DCE6F2', 'center', undefined, 2, 'rgba(6,10,18,0.55)');
+  txtOut('送达 ' + S.delivered, 1036, 116, 28, '#FFE7B8', 'right', undefined, 2, 'rgba(6,10,18,0.55)');
+  /* 波次倒计时条（棋盘上方） */
+  const bw = 460, bx = (W - bw) / 2, by = 470;
+  fillRR(bx, by, bw, 10, 5, 'rgba(0,10,20,0.45)');
+  const wp = clamp((S.waveT || 0) / ENDLESS_WAVE_SEC, 0, 1);
+  fillRR(bx, by, Math.max(4, bw * wp), 10, 5, wp <= 0.25 ? C.red : '#FFD24A');
+}
+
+/* S6：波次横幅必须画在棋盘之后（否则被 drawBoard 覆盖）；切换时 1.4s 明显反馈 */
+function drawEndlessBanner() {
+  if (!(S.waveBanner > 0)) return;
+  const a = clamp(S.waveBanner / 1.4, 0, 1);
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, a * 1.6);
+  fillRR(240, 840, 600, 132, 26, 'rgba(8,14,24,0.86)');
+  strokeRR(240, 840, 600, 132, 26, 'rgba(255,210,74,0.75)', 3);
+  txt('第 ' + S.wave + ' 波', 540, 906, 54, C.gold, 'center', 'bold');
+  txt('漏 3 单结束 · 复活 1 次', 540, 950, 22, 'rgba(255,240,200,0.8)', 'center');
+  ctx.restore();
+}
+
 function drawHudLevel() {
+  if (S.mode === 'endless') { drawEndlessHud(); return; }
   const total = S.levelCfg ? S.levelCfg.orders : 0;
   /* N3：进度条口径 = 已结算（送达 + 凉单 + 拒单），与结算判定一致 */
   const settled = total > 0 ? Math.min(total, S.delivered + S.bad + S.refused) : 0;
@@ -3911,7 +4809,7 @@ function drawOrderCard(o, i) {
     strokeRR(x, y, ORDER_W, ORDER_H, 24, border, 3.7);
   }
 
-  txt('订单 ' + (o.no < 10 ? '0' : '') + o.no, x + 22, y + 34, 24, o.failed ? C.red : C.brown, 'left');
+  if (!o.setId) txt('订单 ' + (o.no < 10 ? '0' : '') + o.no, x + 22, y + 34, 24, o.failed ? C.red : C.brown, 'left');
   const sec = Math.max(0, Math.ceil(o.life));
   if (o.done && !o.failed) txt('√', x + ORDER_W - 28, y + 34, 30, C.green, 'right');
   else if (o.failed) txt('×', x + ORDER_W - 28, y + 34, 30, C.red, 'right');
@@ -3934,27 +4832,58 @@ function drawOrderCard(o, i) {
       ctx.globalAlpha = 1;
     }
   }
-  /* 11 文档 §2.4-2：急单角标（保温窗 = rushHot，明显短于标准窗） */
+  /* 11 文档 §2.4-2：急单角标（保温窗 = rushHot，明显短于标准窗）。
+   * 42 号：套餐卡的标题行留给套餐名，角标下移到保温条上方右侧，避免与 6 字套餐名叠字。 */
   if (o.rush && !o.done) {
-    fillRR(x + 108, y + 12, 52, 26, 13, '#FF5252');
-    txt('急', x + 134, y + 25, 18, '#FFF8E1', 'center', 'bold');
+    if (o.setId) {
+      fillRR(x + ORDER_W - 78, y + 132, 58, 26, 13, '#FF5252');
+      txt('急', x + ORDER_W - 49, y + 145, 18, '#FFF8E1', 'center', 'bold');
+    } else {
+      fillRR(x + 108, y + 12, 52, 26, 13, '#FF5252');
+      txt('急', x + 134, y + 25, 18, '#FFF8E1', 'center', 'bold');
+    }
   }
-  /* C22/C23：终态文字（绿底√ / 红底× 之外再给一眼可读的结论） */
-  if (o.done && !o.failed) txt('送达 +8', x + ORDER_W / 2, y + 70, 22, C.green);
-  else if (o.failed) txt('差评', x + ORDER_W / 2, y + 70, 22, C.red);
+  /* C22/C23：终态文字（绿底√ / 红底× 之外再给一眼可读的结论）。套餐卡避开配方格。 */
+  if (o.done && !o.failed) txt('送达 +8', x + ORDER_W / 2, y + (o.setId ? 154 : 70), 22, C.green);
+  else if (o.failed) txt('差评', x + ORDER_W / 2, y + (o.setId ? 154 : 70), 22, C.red);
   if (feeding) {
-    fillRR(x + ORDER_W - 96, y + 56, 76, 28, 14, 'rgba(255,193,7,0.95)');
-    txt('进货中', x + ORDER_W - 58, y + 70, 18, '#5A3400', 'center');
+    if (o.setId) {
+      fillRR(x + 18, y + 136, 76, 28, 14, 'rgba(255,193,7,0.95)');
+      txt('进货中', x + 56, y + 150, 18, '#5A3400', 'center');
+    } else {
+      fillRR(x + ORDER_W - 96, y + 56, 76, 28, 14, 'rgba(255,193,7,0.95)');
+      txt('进货中', x + ORDER_W - 58, y + 70, 18, '#5A3400', 'center');
+    }
   }
 
-  const n = o.items.length;
-  const slotW = (ORDER_W - 36) / n;
-  o.items.forEach(function (it, k) {
-    const cx = x + 18 + slotW * k + slotW / 2;
-    drawFood(it.type, cx, y + 104, 62);
-    const done = it.got >= it.need;
-    txt(it.got + '/' + it.need, cx, y + 152, 22, done ? C.green : '#7A4A2A');
-  });
+  if (o.setId) {
+    /* 42 §4.1 套餐卡：套餐名 + 3–4 个配方格（图标 + got/need 进度），保温条保持整卡一条。
+     * T06：长名缩号/截断；4 件套餐改用 62px 格 + 8px 间距，1080 宽不溢出（4×62+3×8=272 < 284）。 */
+    const fit = fitTextWidth(o.name || '套餐', ORDER_W - 40, 21, 'bold');
+    txt(fit.text, x + 20, y + 32, fit.size, o.failed ? C.red : C.brown, 'left', 'bold');
+    const nS = o.items.length;
+    const cellS = nS >= 4 ? 62 : 66;
+    const gapS = nS >= 4 ? 8 : 14;
+    const totalW = nS * cellS + (nS - 1) * gapS;
+    const sx0 = x + (ORDER_W - totalW) / 2;
+    o.items.forEach(function (it, k) {
+      const gx = sx0 + k * (cellS + gapS), gy = y + 52;
+      fillRR(gx, gy, cellS, cellS, 12, 'rgba(255,255,255,0.62)');
+      strokeRR(gx, gy, cellS, cellS, 12, 'rgba(120,80,40,0.22)', 1.6);
+      drawFood(it.type, gx + cellS / 2, gy + cellS / 2 - 7, cellS - 16);
+      const dn = it.got >= it.need;
+      txt(it.got + '/' + it.need, gx + cellS / 2, gy + cellS - 11, 16, dn ? C.green : '#7A4A2A', 'center', 'bold');
+    });
+  } else {
+    const n = o.items.length;
+    const slotW = (ORDER_W - 36) / n;
+    o.items.forEach(function (it, k) {
+      const cx = x + 18 + slotW * k + slotW / 2;
+      drawFood(it.type, cx, y + 104, 62);
+      const done = it.got >= it.need;
+      txt(it.got + '/' + it.need, cx, y + 152, 22, done ? C.green : '#7A4A2A');
+    });
+  }
 
   const bx = x + 20, by = y + 184, bw = ORDER_W - 40;
   /* 保温比例按该单自己的窗口算（首单教学单 34s，标准单 30s） */
@@ -3985,8 +4914,9 @@ function drawOrderCard(o, i) {
     if (ratio > 0.01) fillRR(bx, by, bw * ratio, 18, 9, barColor);
     /* A2：保温条 5 等分刻度线 */
     for (let k = 1; k < 5; k++) { ctx.fillStyle = 'rgba(255,255,255,0.34)'; ctx.fillRect(bx + bw * k / 5 - 1, by + 3, 2, 12); }
-    /* P0-2（v0.98.13）：不再显示百分比数字——保温条 + 5 等分刻度已是它的表达，只留标签 */
-    txt('保温', x + ORDER_W / 2, y + 226, 18, '#7A5A3A', 'center', 'normal');
+    /* P0-2（v0.98.13）：不再显示百分比数字——保温条 + 5 等分刻度已是它的表达，只留标签。
+     * S2 / T06：套餐卡标签改「整套保温」，明确一条条管整套（不是每格一条）。 */
+    txt(o.setId ? '整套保温' : '保温', x + ORDER_W / 2, y + 226, 18, '#7A5A3A', 'center', 'normal');
   }
 
   ctx.restore(); /* 红区微抖 */
@@ -4576,7 +5506,7 @@ function lyDropFill() {
       }
       for (let rr = write; rr >= seg; rr--) {
         if (fixed[keyOf(rr, c)]) continue;
-        g[rr][c] = randInt(TYPES);
+        g[rr][c] = randPoolType();
         delete LY.cell[keyOf(rr, c)]; delete LY.fixed[keyOf(rr, c)]; /* v0.98.30：新食材不继承冻结 */
         v[rr][c] = { dx: 0, dy: -(rr + 1) * CELL, s: 1, sTarget: 1 };
         if (S.sp) { S.sp[rr][c] = SP.NONE; S.spMeta[rr][c] = null; }
@@ -5422,12 +6352,14 @@ function drawBoard() {
 
 /* ===== R9a 道具条 + 保温箱/电瓶 + B2 临时加单（18 §7/§12） ===== */
 function itemBarRect(i) {
-  const x0 = stationSlot() >= 3 ? 244 : 348;   /* 19：Lv5 起第 3 槽，244/452/660 */
+  /* S7b：6 件道具等宽横排（1080 宽：6×148 + 5×12 = 948，居中 x0 = 66） */
+  const n = ITEM_IDS.length;
+  const x0 = (W - (n * ITEM_BTN.w + (n - 1) * ITEM_BTN.gap)) / 2;
   return { x: x0 + i * (ITEM_BTN.w + ITEM_BTN.gap), y: ITEM_BTN.y, w: ITEM_BTN.w, h: ITEM_BTN.h };
 }
 
 function itemHit(x, y) {
-  for (let i = 0; i < stationSlot(); i++) {
+  for (let i = 0; i < ITEM_IDS.length; i++) {
     if (hit(itemBarRect(i), x, y)) return i;
   }
   return -1;
@@ -5445,24 +6377,124 @@ function hotboxTarget() {
   return best;
 }
 
-/* 返回 {ok, used, why}；why 为不可用文案（18 §7.5） */
-function itemState(id) {
-  /* R13-C1：尖峰期间禁用道具（不禁拒单；拒单不耗局内时间，是保命阀） */
-  if (S.spike && S.spike.left > 0) return { ok: false, used: false, lock: true, why: '尖峰太忙，道具用不上' };
-  if (S.itemUseLeft <= 0) return { ok: false, used: true, why: '本局道具已用完' };
-  if (stockOf(id) <= 0) {
-    const nm = (ITEM_DEFS[id] || {}).name || id;
-    return { ok: false, used: false, noStock: true, why: nm + '用完了，去背包签到/看广告' };
+/* T20 换条街：整盘重排（复用 reshuffle 的 C2/C3 校验），耗 1 步 */
+function detourBoard() {
+  reshuffle({ text: '换条街' });
+  if (S.mode === 'level' || S.mode === 'daily') S.moves -= 1;
+  S.itemFx = 0.8;
+  toast('整条街重新排了一遍，耗 1 步。', '#FFD24A');
+  checkGameEnd();
+}
+
+/* T20 改派单目标：缺口 ≥2 份的活单（-1 = 没有） */
+function rerollTarget() {
+  for (let i = 0; i < S.orders.length; i++) {
+    const o = S.orders[i];
+    if (!o || o.done || o.failed || o.refused) continue;
+    if (S.elapsed < (o.enterAt || 0)) continue;   /* 还没进场的单不换 */
+    let left = 0;
+    for (let k = 0; k < o.items.length; k++) left += Math.max(0, o.items[k].need - o.items[k].got);
+    if (left >= 2) return i;
   }
+  return -1;
+}
+
+/* T20 改派单：把第 i 张换成该关另一个套餐（不换成场上已有的） */
+function rerollOrder(i) {
+  const o = S.orders[i];
+  if (!o) return false;
+  const cfg = S.levelCfg || {};
+  const sets = (cfg.sets && cfg.sets.length) ? cfg.sets : [];
+  if (!sets.length) return false;
+  const used = {};
+  for (let k = 0; k < S.orders.length; k++) if (S.orders[k] && S.orders[k].setId) used[S.orders[k].setId] = 1;
+  const dishSet = (cfg.dishSet && cfg.dishSet.length) ? cfg.dishSet : null;
+  function canMake(id) {
+    const d = SET_BY_ID[id];
+    if (!d) return false;
+    if (!dishSet) return true;
+    for (let k = 0; k < d.items.length; k++) if (dishSet.indexOf(d.items[k]) < 0) return false;
+    return true;
+  }
+  let cand = sets.filter(function (id) { return !used[id] && canMake(id); });
+  if (!cand.length) cand = sets.filter(function (id) { return id !== o.setId && canMake(id); });
+  if (!cand.length) cand = sets.filter(canMake);
+  if (!cand.length) cand = sets;
+  const sid = cand[randInt(cand.length)];
+  const def = SET_BY_ID[sid] || SETS[0];
+  const need = cfg.need != null ? cfg.need : 3;
+  o.setId = def.id;
+  o.name = def.name;
+  o.items = def.items.map(function (t) { return { type: t, need: need, got: 0 }; });
+  o.life = Math.max(o.life, (o.hot || 1) * 0.6); /* 换单后至少给半窗，避免一换就凉 */
+  o.readyFlash = -99;
+  S.lastSetId = def.id;
+  maybeTeachSet(def.id);
+  return true;
+}
+
+/* T20 听单器：预测接下来两张套餐（排除场上已有，尽量不重复） */
+function previewSets() {
+  const cfg = S.levelCfg || {};
+  const sets = (cfg.sets && cfg.sets.length) ? cfg.sets : [];
+  if (!sets.length) return [];
+  const used = {};
+  for (let k = 0; k < S.orders.length; k++) if (S.orders[k] && S.orders[k].setId) used[S.orders[k].setId] = 1;
+  let pool = sets.filter(function (id) { return !used[id]; });
+  if (!pool.length) pool = sets.slice();
+  const out = [];
+  for (let k = 0; k < 2; k++) {
+    if (!pool.length) pool = sets.slice();   /* 本关套餐少（如 L1 两套）时允许重复补足 2 张 */
+    const j = randInt(pool.length);
+    out.push(pool[j]);
+    pool.splice(j, 1);
+  }
+  return out;
+}
+
+/* T20 提前出单：立刻把一个空槽派满（不改变本关总单量上限） */
+function headstartOrder() {
+  for (let i = 0; i < S.orders.length; i++) {
+    if (S.orders[i]) continue;
+    if (S.mode === 'level' || S.mode === 'daily') {
+      if (S.levelSpawned >= (S.levelCfg ? S.levelCfg.orders : 0)) return false;
+    } else if (S.mode === 'endless') {
+      if (S.waveSpawned >= S.waveTotal) return false;
+    }
+    S.levelSpawned++;
+    S.orders[i] = newOrder();
+    S.orders[i].bornAt = S.elapsed;
+    S.orders[i].readyAt = S.elapsed + ENTER_GUARD;
+    S.lastSpawn = S.elapsed;
+    if (S.mode === 'endless') S.waveSpawned++;
+    S.nextAt[i] = S.elapsed;
+    return true;
+  }
+  return false;
+}
+
+/* 返回 {ok, used, why}；why 为不可用文案（18 §7.5）
+ * S7b：不再有单局次数上限，也不再被尖峰锁定 —— 只看库存与该道具此刻用不用得上。 */
+function itemState(id) {
+  if (stockOf(id) <= 0) return { ok: false, used: false, noStock: true, why: '背包已空' };
   if (id === 'hotbox') {
     return hotboxTarget() ? { ok: true, used: false, why: '' } : { ok: false, used: false, why: '没有要凉的单' };
   }
-  if (id === 'battery') {
-    if (S.mode === 'level') {
-      if (S.moves <= 0) return { ok: false, used: false, why: '已经跑不动了' };
-      return S.moves <= 1 ? { ok: true, used: false, why: '' } : { ok: false, used: false, why: '还没到换电瓶的时候' };
+  /* P0-2（v0.99.10）：电瓶不再看时机 —— 它就是步数 +1，任何模式随时可用（旧「快跑不动才让用」是装备时代残留）。 */
+  if (id === 'battery') return { ok: true, used: false, why: '' };
+  if (id === 'detour') return S.phase === 'playing' ? { ok: true, used: false, why: '' } : { ok: false, used: false, why: '等这轮消除结束' };
+  if (id === 'reroll') {
+    return rerollTarget() >= 0 ? { ok: true, used: false, why: '' } : { ok: false, used: false, why: '没有能换的订单' };
+  }
+  if (id === 'preview') return { ok: true, used: false, why: '' };
+  if (id === 'headstart') {
+    let free = false;
+    for (let i = 0; i < S.orders.length; i++) if (!S.orders[i]) { free = true; break; }
+    if (!free) return { ok: false, used: false, why: '订单槽都满了' };
+    if ((S.mode === 'level' || S.mode === 'daily') && S.levelSpawned >= (S.levelCfg ? S.levelCfg.orders : 0)) {
+      return { ok: false, used: false, why: '本关的单都派完了' };
     }
-    return S.time <= 10 && S.time > 0 ? { ok: true, used: false, why: '' } : { ok: false, used: false, why: '还没到换电瓶的时候' };
+    return { ok: true, used: false, why: '' };
   }
   return { ok: false, used: false, why: '这个道具还没上线' };
 }
@@ -5480,22 +6512,35 @@ function useItem(id) {
     S.floats.push({ x: ORDER_X[t.i] + ORDER_W / 2, y: ORDER_Y + ORDER_H + 18, text: '保温箱 +8s', color: '#66BB6A', t: 0 });
     toast('这单加个暖宝宝。', '#66BB6A');
   } else if (id === 'battery') {
-    if (S.mode === 'level') {
-      S.moves += 1;
-      S.floats.push({ x: W / 2, y: 150, text: '+1 步', color: '#4DD0E1', t: 0 });
-      toast('换块电瓶，再跑两步。', '#4DD0E1');
-    } else {
-      S.time = Math.min(TIME_MAX, S.time + 4); /* 不突破 75s 上限 */
-      S.floats.push({ x: W / 2, y: 150, text: '+4 秒', color: '#4DD0E1', t: 0 });
-      toast('换块电瓶，多跑 4 秒。', '#4DD0E1');
-    }
+    /* P0-2：所有模式统一 +1 步（daily 限步 30 也能+1；无尽无步数上限，用了不亏）。 */
+    S.moves += 1;
+    S.floats.push({ x: W / 2, y: 150, text: '+1 步', color: '#4DD0E1', t: 0 });
+    toast('换块电瓶，步数 +1。', '#4DD0E1');
     S.itemFx = 0.8;
+  } else if (id === 'detour') {
+    detourBoard();
+  } else if (id === 'reroll') {
+    const ri = rerollTarget();
+    if (ri < 0) { toast('没有能换的订单', '#FFE082'); return false; }
+    if (!rerollOrder(ri)) { toast('这单换不了', '#FFE082'); return false; }
+    S.itemFx = 0.8;
+    S.floats.push({ x: ORDER_X[ri] + ORDER_W / 2, y: ORDER_Y + ORDER_H + 18, text: '换单 ' + (S.orders[ri].name || ''), color: '#B388FF', t: 0 });
+    toast('给这单换了个套餐。', '#B388FF');
+  } else if (id === 'preview') {
+    const pids = previewSets();
+    if (!pids.length) { toast('没有后续派单', '#FFE082'); return false; }
+    S.previewShow = { ids: pids, t: 6 };
+    S.itemFx = 0.8;
+    toast('听单器：看下两单要做什么。', '#4DD0E1');
+  } else if (id === 'headstart') {
+    if (!headstartOrder()) { toast('订单槽都满了', '#FFE082'); return false; }
+    S.itemFx = 0.8;
+    toast('提前出单，马上再来一单。', '#FF9800');
   } else {
     return false;
   }
-  S.itemUseLeft -= 1;
   const sk = stockKeyOf(id);
-  if (sk) { INV[sk] = Math.max(0, INV[sk] - 1); saveVault(); }   /* R9d：先扣库存（useItem 已过 itemState 校验） */
+  if (sk) { INV[sk] = Math.max(0, INV[sk] - 1); saveVault(); }
   S.itemUsed[id] = (S.itemUsed[id] || 0) + 1;
   S.itemLog.push(id);
   trackTask('item', 1);
@@ -5520,7 +6565,7 @@ function drawItemIcon(id, cx, cy, s0, gray) {
     rr(-26, 2, 26, 26, 7); ctx.fill();
     ctx.fillStyle = '#FF8A65';
     rr(-26, 16, 26, 12, 6); ctx.fill();
-  } else {
+  } else if (id === 'battery') {
     ctx.fillStyle = '#2E7D32';
     rr(-36, -30, 72, 62, 8); ctx.fill();
     ctx.fillStyle = '#66BB6A';
@@ -5533,6 +6578,49 @@ function drawItemIcon(id, cx, cy, s0, gray) {
     ctx.moveTo(2, -14); ctx.lineTo(-16, 12); ctx.lineTo(-2, 12);
     ctx.lineTo(-8, 30); ctx.lineTo(18, 0); ctx.lineTo(3, 0); ctx.closePath();
     ctx.fill();
+  } else if (id === 'detour') {
+    /* 换条街：路牌 + 右转箭头 */
+    ctx.fillStyle = '#1E5B4F';
+    rr(-40, -26, 80, 56, 10); ctx.fill();
+    ctx.fillStyle = '#4DB6AC';
+    rr(-40, -34, 80, 14, 7); ctx.fill();
+    ctx.strokeStyle = '#B2DFDB'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-22, 12); ctx.lineTo(-22, -2); ctx.lineTo(16, -2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(6, -16); ctx.lineTo(22, -2); ctx.lineTo(6, 12); ctx.stroke();
+    ctx.lineCap = 'butt';
+  } else if (id === 'reroll') {
+    /* 改派单：循环箭头 */
+    ctx.strokeStyle = '#B39DDB'; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.arc(0, 2, 30, Math.PI * 0.15, Math.PI * 1.05); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 2, 30, Math.PI * 1.15, Math.PI * 2.05); ctx.stroke();
+    ctx.fillStyle = '#7E57C2';
+    ctx.beginPath(); ctx.moveTo(30, -22); ctx.lineTo(16, -2); ctx.lineTo(38, -2); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-30, 26); ctx.lineTo(-16, 6); ctx.lineTo(-38, 6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#EDE7F6';
+    rr(-10, -6, 20, 16, 4); ctx.fill();
+  } else if (id === 'preview') {
+    /* 听单器：耳机 + 声波 */
+    ctx.strokeStyle = '#FFD54F'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, -2, 28, Math.PI * 0.95, Math.PI * 2.05); ctx.stroke();
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = '#FFB300';
+    rr(-38, 0, 18, 26, 8); ctx.fill();
+    rr(20, 0, 18, 26, 8); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,213,79,0.75)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(0, -2, 42, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+  } else {
+    /* headstart 提前出单：火箭 */
+    ctx.fillStyle = '#E64A19';
+    ctx.beginPath();
+    ctx.moveTo(0, -42); ctx.quadraticCurveTo(22, -14, 18, 16); ctx.lineTo(-18, 16);
+    ctx.quadraticCurveTo(-22, -14, 0, -42); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#FFCC80';
+    ctx.beginPath(); ctx.arc(0, -14, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FF7043';
+    ctx.beginPath(); ctx.moveTo(-16, 8); ctx.lineTo(-30, 28); ctx.lineTo(-10, 22); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(16, 8); ctx.lineTo(30, 28); ctx.lineTo(10, 22); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#FFD54F';
+    ctx.beginPath(); ctx.moveTo(-10, 18); ctx.lineTo(0, 40); ctx.lineTo(10, 18); ctx.closePath(); ctx.fill();
   }
   ctx.restore();
 }
@@ -5540,23 +6628,14 @@ function drawItemIcon(id, cx, cy, s0, gray) {
 function drawItemBar() {
   if (S.phase !== 'playing' && S.phase !== 'resolving') return;
   ctx.save(); ctx.globalAlpha = 0.80; /* R27-W2：先判阶段再 save，避免提前 return 漏 restore */
-  for (let i = 0; i < stationSlot(); i++) {
-    const id = S.equip ? S.equip[i] : (S.items[i] && S.items[i].id);
+  for (let i = 0; i < ITEM_IDS.length; i++) {
+    const id = ITEM_IDS[i];
+    const def = ITEM_DEFS[id] || {};
     const b = itemBarRect(i);
-    /* R10：空装备槽 —— 虚线 + 「未装备」，不可用 */
-    if (!id) {
-      ctx.save();
-      ctx.setLineDash([14, 10]);
-      strokeRR(b.x, b.y, b.w, b.h, 18, 'rgba(140,160,185,0.45)', 3);
-      ctx.restore();
-      fillRR(b.x, b.y, b.w, b.h, 18, 'rgba(14,20,30,0.55)');
-      /* R11-B10：空槽画成「未装备」灰槽，不画 + / 不套用道具角标 */
-      txt('未装备', b.x + b.w / 2, b.y + b.h / 2 + 6, 24, 'rgba(160,185,210,0.55)', 'center', 'normal');
-      continue;
-    }
     const st = itemState(id);
     const gray = !st.ok;
-    const spikeLock = !!(S.spike && S.spike.left > 0);
+    const stock = stockOf(id);
+    const unlocked = STATION.lv >= (def.unlock || 0);
     const pulse = S.itemPick === id ? 0.6 + 0.4 * Math.sin(frameNow * 7) : 0;
     const pop = S.itemUsed[id] ? Math.max(0, 1 - S.itemFx * 2) : 0;
     ctx.save();
@@ -5576,83 +6655,25 @@ function drawItemBar() {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pulse > 0.2 ? 'rgba(255,210,74,' + (0.6 + pulse * 0.4) + ')' : (gray ? C.edge : C.gold);
     rr(b.x, b.y, b.w, b.h, 18); ctx.stroke();
-    drawItemIcon(id, b.x + b.w / 2, b.y + 52, 84, gray);
-    txt((ITEM_DEFS[id] || {}).name || id, b.x + b.w / 2, b.y + b.h - 18, 20, gray ? '#9FB0C6' : C.cream, 'center', 'bold');
-    /* 角标 = 库存数（库存 0 时灰态 + 0） */
-    const stock = stockOf(id);
-    const badgeOn = stock > 0 && S.itemUseLeft > 0;
+    drawItemIcon(id, b.x + b.w / 2, b.y + 50, 76, gray);
+    txt(def.name || id, b.x + b.w / 2, b.y + 106, 19, gray ? '#9FB0C6' : C.cream, 'center', 'bold');
+    /* S7b：库存 0 时才提示 —— 未解锁写解锁级数，已解锁写「背包已空」（旧档未解锁库存仍可用） */
+    if (stock <= 0) {
+      txt(unlocked ? '背包已空' : ('站点 Lv' + (def.unlock || 1) + '解锁'),
+        b.x + b.w / 2, b.y + 129, 13, 'rgba(160,185,210,0.72)', 'center', 'normal');
+    }
+    /* 角标 = 库存数 */
+    const badgeOn = stock > 0;
     ctx.beginPath();
-    ctx.arc(b.x + b.w - 22, b.y + 22, 17, 0, Math.PI * 2);
+    ctx.arc(b.x + b.w - 22, b.y + 22, 16, 0, Math.PI * 2);
     ctx.fillStyle = badgeOn ? C.gold : '#3E4A5C';
     ctx.fill();
-    txt(String(stock), b.x + b.w - 22, b.y + 22, badgeOn ? 20 : 18, badgeOn ? '#1A1206' : C.icon, 'center', 'bold');
-    /* R13-C1：尖峰期间右上角红锁（灰态已由 itemState 锁定） */
-    if (spikeLock) {
-      ctx.fillStyle = '#E5484D';
-      rr(b.x + b.w - 52, b.y + 6, 30, 30, 9); ctx.fill();
-      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(b.x + b.w - 37, b.y + 16, 7, Math.PI, 0); ctx.stroke();
-      ctx.fillStyle = '#FFFFFF'; rr(b.x + b.w - 45, b.y + 16, 16, 13, 3); ctx.fill();
-    }
+    txt(String(stock), b.x + b.w - 22, b.y + 22, badgeOn ? 19 : 17, badgeOn ? '#1A1206' : C.icon, 'center', 'bold');
     ctx.restore();
   }
-  /* R11-A3：道具条上沿再抬 8px（1694），字底 ~1692 不再压住「重开」底边 1680；底部 1840–1920 留安全区 */
-  txt('每局共用 1 次', W / 2, ITEM_BTN.y - 6, 18, 'rgba(255,246,226,0.6)', 'center', 'normal');
+  /* R11-A3：道具条上沿文字；S7b 口径 = 背包有就能用，不再限每局次数 */
+  txt('每局不限次数 · 用完为止', W / 2, ITEM_BTN.y - 12, 16, 'rgba(255,246,226,0.62)', 'center', 'normal');
   ctx.restore(); /* R27-W2 恢复 */
-}
-
-/* ===== R10：装备选择面板（点主界面槽位 → 选一件 / 清空 / 关闭） ===== */
-function equipRowRect(i) {
-  return { x: EQUIP_ROW.x, y: EQUIP_ROW.y + i * (EQUIP_ROW.h + EQUIP_ROW.gap), w: EQUIP_ROW.w, h: EQUIP_ROW.h };
-}
-function equipRowList() {
-  /* 只列库存 >0 的道具，末尾固定「清空」「关闭」 */
-  const rows = [];
-  ['hotbox', 'battery'].forEach(function (id) { if (stockOf(id) > 0) rows.push({ kind: 'item', id: id }); });
-  if (!rows.length) rows.push({ kind: 'empty' });
-  rows.push({ kind: 'clear' });
-  rows.push({ kind: 'close' });
-  return rows;
-}
-function drawEquipPanel() {
-  const slot = S.equipPick;
-  ctx.fillStyle = 'rgba(4,8,14,0.74)';
-  ctx.fillRect(-30, -30, W + 60, H + 60);
-  fillRR(EQUIP_CARD.x, EQUIP_CARD.y, EQUIP_CARD.w, EQUIP_CARD.h, 32, 'rgba(20,28,42,0.97)');
-  strokeRR(EQUIP_CARD.x, EQUIP_CARD.y, EQUIP_CARD.w, EQUIP_CARD.h, 32, 'rgba(255,210,74,0.55)', 2);
-  txt('选择装备 · 第 ' + (slot + 1) + ' 槽', W / 2, EQUIP_CARD.y + 72, 44, C.gold);
-  txt('装备决定这一局道具条里的两件道具；库存为 0 仍显示但灰态', W / 2, EQUIP_CARD.y + 120, 19, 'rgba(201,212,230,0.62)', 'center', 'normal');
-  const rows = equipRowList();
-  for (let i = 0; i < rows.length; i++) {
-    const r = rows[i], b = equipRowRect(i);
-    const on = r.kind === 'item' && EQUIP[slot] === r.id;
-    fillRR(b.x, b.y, b.w, b.h, 18, r.kind === 'empty' ? 'rgba(255,248,225,0.04)' : (on ? 'rgba(255,210,74,0.20)' : 'rgba(255,248,225,0.07)'));
-    strokeRR(b.x, b.y, b.w, b.h, 18, on ? C.gold : 'rgba(140,160,185,0.35)', on ? 3 : 2);
-    if (r.kind === 'item') {
-      drawItemIcon(r.id, b.x + 58, b.y + b.h / 2, 62, false);
-      txt((ITEM_DEFS[r.id] || {}).name || r.id, b.x + 116, b.y + b.h / 2 + 10, 30, C.cream, 'left', 'bold');
-      txt('库存 ' + stockOf(r.id), b.x + b.w - 28, b.y + b.h / 2 + 9, 22, 'rgba(201,212,230,0.70)', 'right', 'normal');
-      if (on) txt('已装备', b.x + b.w - 28, b.y + 26, 18, C.gold, 'right', 'normal');
-    } else if (r.kind === 'empty') {
-      txt('暂无可装备道具（去背包签到/看广告）', b.x + b.w / 2, b.y + b.h / 2 + 9, 22, 'rgba(201,212,230,0.55)', 'center', 'normal');
-    } else if (r.kind === 'clear') {
-      txt('清空该槽', b.x + b.w / 2, b.y + b.h / 2 + 10, 30, '#FFCC80', 'center', 'bold');
-    } else {
-      txt('关闭', b.x + b.w / 2, b.y + b.h / 2 + 10, 30, 'rgba(201,212,230,0.92)', 'center', 'bold');
-    }
-  }
-}
-function handleEquipTap(x, y) {
-  if (!hit(EQUIP_CARD, x, y)) { S.equipPick = null; return; }
-  const rows = equipRowList();
-  for (let i = 0; i < rows.length; i++) {
-    if (!hit(equipRowRect(i), x, y)) continue;
-    const r = rows[i];
-    if (r.kind === 'item') { equipSet(S.equipPick, r.id); return; }
-    if (r.kind === 'clear') { equipSet(S.equipPick, ''); return; }
-    if (r.kind === 'close') { S.equipPick = null; return; }
-    return;
-  }
 }
 
 /* ===== R9d：背包面板（主界面入口 + 周签到 + 激励视频） ===== */
@@ -5686,44 +6707,77 @@ function drawBagButton(i, label, sub, enabled) {
   if (sub) txt(sub, b.x + b.w / 2, b.y + b.h / 2 + 28, 18, enabled ? 'rgba(255,232,170,0.8)' : 'rgba(138,151,168,0.9)', 'center', 'normal');
 }
 
+/* 41 §3.1：背包页 6 格（2 行 × 3 列）+ 站点产出条 */
+const BAG_GRID = { x: 150, y: 628, w: 244, h: 156, gapX: 24, gapY: 18 };
+const BAG_PROD = { x: 150, y: 984, w: 780, h: 84 };
+const BAG_TAKE_BTN = { x: 736, y: 994, w: 170, h: 64 };
+function bagCellRect(i) {
+  const col = i % 3, row = Math.floor(i / 3);
+  return {
+    x: BAG_GRID.x + col * (BAG_GRID.w + BAG_GRID.gapX),
+    y: BAG_GRID.y + row * (BAG_GRID.h + BAG_GRID.gapY),
+    w: BAG_GRID.w, h: BAG_GRID.h,
+  };
+}
+
+function drawBagCell(i) {
+  const id = ITEM_IDS[i], d = ITEM_DEFS[id], b = bagCellRect(i);
+  const stock = stockOf(id);
+  const unl = STATION.lv >= (d.unlock || 1);
+  const grey = stock <= 0;
+  fillRR(b.x, b.y, b.w, b.h, 20, grey ? 'rgba(255,248,225,0.04)' : 'rgba(255,248,225,0.08)');
+  strokeRR(b.x, b.y, b.w, b.h, 20,
+    unl ? (stock > 0 ? 'rgba(255,193,7,0.45)' : 'rgba(201,212,230,0.22)') : 'rgba(201,212,230,0.13)', 2);
+  drawItemIcon(id, b.x + b.w / 2, b.y + 50, 62, grey);
+  txt(d.name, b.x + b.w / 2, b.y + 100, 21, grey ? '#9FB0C6' : C.cream, 'center', 'bold');
+  txt(d.desc, b.x + b.w / 2, b.y + 126, 15, 'rgba(201,212,230,0.58)', 'center', 'normal');
+  if (!unl) txt('站点 Lv' + (d.unlock || 1) + ' 解锁', b.x + b.w / 2, b.y + 147, 13, 'rgba(150,165,190,0.75)', 'center', 'normal');
+  ctx.beginPath(); ctx.arc(b.x + b.w - 28, b.y + 26, 20, 0, Math.PI * 2);
+  ctx.fillStyle = (stock > 0 && unl) ? C.gold : '#3E4A5C'; ctx.fill();
+  txt('×' + stock, b.x + b.w - 28, b.y + 33, 17, (stock > 0 && unl) ? '#1A1206' : '#C9D4E6', 'center', 'bold');
+}
+
+function drawBagProdBar() {
+  const b = BAG_PROD, st = stationProdStatus();
+  fillRR(b.x, b.y, b.w, b.h, 18, st.full ? 'rgba(255,82,82,0.12)' : 'rgba(77,208,225,0.10)');
+  strokeRR(b.x, b.y, b.w, b.h, 18, st.full ? 'rgba(255,82,82,0.55)' : 'rgba(77,208,225,0.35)', 2);
+  txt('站点产出 · 本店在产「' + st.name + '」', b.x + 24, b.y + 32, 17, 'rgba(201,212,230,0.68)', 'left', 'normal');
+  txt(st.text, b.x + 24, b.y + 62, 23, st.full ? '#FF8A80' : C.cream, 'left', 'bold');
+  const btn = BAG_TAKE_BTN;
+  const cap99 = stockOf(st.id) >= ITEM_MAX;          /* 41 §5.5：库存 99 时收菜按钮禁用 */
+  const can = st.stock > 0 && !cap99;
+  fillRR(btn.x, btn.y, btn.w, btn.h, 16, can ? C.gold : 'rgba(90,104,120,0.6)');
+  txt(can ? '收下 ' + st.stock : (cap99 && st.stock > 0 ? '背包已满' : '暂无可收'),
+    btn.x + btn.w / 2, btn.y + 41, 24, can ? '#1A1206' : '#C9D4E6', 'center', 'bold');
+}
+
 function drawBag() {
-  /* 遮罩（不重排主界面，只压暗） */
   ctx.fillStyle = 'rgba(5,10,18,0.86)';
   ctx.fillRect(-40, -40, W + 80, H + 80);
   const c = BAG_CARD;
   fillRR(c.x, c.y, c.w, c.h, 28, 'rgba(16,24,38,0.97)');
   strokeRR(c.x, c.y, c.w, c.h, 28, 'rgba(201,212,230,0.18)', 2);
-  txt('道具背包', W / 2, c.y + 76, 44, C.cream, 'center', 'bold');
-  txt('每局共用 1 次 · 用完去签到或看广告', W / 2, c.y + 122, 20, 'rgba(201,212,230,0.6)', 'center', 'normal');
-  hairline(c.y + 150, c.x + 60, c.w - 120);
+  txt('我的背包', W / 2, 542, 44, C.cream, 'center', 'bold');
+  txt('道具只从站点生产与签到/看广告获得 · 局内不限次数', W / 2, 586, 19, 'rgba(201,212,230,0.6)', 'center', 'normal');
+  hairline(610, c.x + 60, c.w - 120);
 
-  /* 两行库存 */
-  const ids = ['hotbox', 'battery'];
-  for (let i = 0; i < ids.length; i++) {
-    const id = ids[i];
-    const y = c.y + 210 + i * 104;
-    fillRR(c.x + 60, y - 34, c.w - 120, 84, 16, 'rgba(255,248,225,0.05)');
-    bagRowIcon(id, c.x + 116, y + 8);
-    txt((ITEM_DEFS[id] || {}).name || id, c.x + 176, y + 8, 30, C.cream, 'left', 'bold');
-    txt(id === 'hotbox' ? '给最危险的单 +8 秒保温' : '步数见底 +1 步 / 高压 +4 秒', c.x + 176, y + 46, 18, 'rgba(201,212,230,0.55)', 'left', 'normal');
-    const stock = stockOf(id);
-    txt('×' + stock, c.x + c.w - 96, y + 16, 38, stock > 0 ? C.gold : '#8A97A8', 'right', 'bold');
-  }
+  for (let i = 0; i < ITEM_IDS.length; i++) drawBagCell(i);
+  drawBagProdBar();
 
-  /* 三按钮 */
+  /* 三按钮（41 §5.6：签到 +1 保温箱、广告 +1 随机件） */
   const sign = signDone();
-  drawBagButton(0, sign ? '本周签到（已领）' : '本周签到 +2', sign ? '下周再来' : '保温箱 +1 · 电瓶 +1', !sign);
+  drawBagButton(0, sign ? '本周签到（已领）' : '本周签到 +1', sign ? '下周再来' : '保温箱 ×1', !sign);
   if (S.adT > 0) {
     const b = bagBtnRect(1);
     fillRR(b.x, b.y, b.w, b.h, 18, 'rgba(255,210,74,0.16)');
     strokeRR(b.x, b.y, b.w, b.h, 18, 'rgba(255,210,74,0.85)', 2);
-    txt('模拟广告播放中…', b.x + b.w / 2, b.y + 34, 24, C.cream, 'center', 'bold');
+    txt('模拟广告播放中…', b.x + b.w / 2, b.y + 32, 24, C.cream, 'center', 'bold');
     const p = clamp(1 - S.adT / Math.max(0.01, S.adTotal), 0, 1);
-    fillRR(b.x + 60, b.y + 58, b.w - 120, 10, 5, 'rgba(0,0,0,0.35)');
-    fillRR(b.x + 60, b.y + 58, (b.w - 120) * p, 10, 5, C.gold);
+    fillRR(b.x + 60, b.y + 54, b.w - 120, 10, 5, 'rgba(0,0,0,0.35)');
+    fillRR(b.x + 60, b.y + 54, (b.w - 120) * p, 10, 5, C.gold);
   } else {
     const vd = videoDone();
-    drawBagButton(1, vd ? '看广告 +2（已领）' : '看广告 +2', vd ? '明天再来' : '2 秒模拟广告', !vd);
+    drawBagButton(1, vd ? '看广告 +1（已领）' : '看广告 +1', vd ? '明天再来' : '随机 1 件 · 2 秒模拟', !vd);
   }
   drawBagButton(2, '关闭', '', true);
 }
@@ -5762,6 +6816,7 @@ function tickBagAd(dt) {
 }
 
 function handleBagTap(x, y) {
+  if (hit(BAG_TAKE_BTN, x, y)) { tickStation(); stationTake(); return; }
   if (hit(bagBtnRect(2), x, y)) { S.bagOpen = false; S.adT = 0; return; }
   if (hit(bagBtnRect(0), x, y)) { grantSign(); return; }
   if (hit(bagBtnRect(1), x, y)) { startVideo(); return; }
@@ -5797,7 +6852,24 @@ function drawOrderBadges() {
   }
 }
 
+/* T20 听单器：订单区顶部悬浮提示（只读：不扣步、不改订单） */
+function drawPreviewTip() {
+  if (!S.previewShow || S.previewShow.t <= 0) return;
+  const ids = S.previewShow.ids || [];
+  if (!ids.length) return;
+  const a = clamp(S.previewShow.t / 0.6, 0, 1);
+  const names = [];
+  for (let i = 0; i < ids.length; i++) names.push((SET_BY_ID[ids[i]] || {}).name || '');
+  ctx.save();
+  ctx.globalAlpha = a;
+  fillRR(150, 118, 780, 44, 14, 'rgba(8,20,34,0.90)');
+  strokeRR(150, 118, 780, 44, 14, 'rgba(77,208,225,0.75)', 2);
+  txt('听单器 · 接下来：' + names.join(' / '), 540, 145, 18, '#B3E5FC', 'center', 'bold');
+  ctx.restore();
+}
+
 function tickItemFx(dt) {
+  if (S.previewShow && S.previewShow.t > 0) S.previewShow.t = Math.max(0, S.previewShow.t - dt);
   if (S.itemFx > 0) S.itemFx = Math.max(0, S.itemFx - dt);
   for (let i = 0; i < S.orders.length; i++) {
     const o = S.orders[i];
@@ -5886,7 +6958,6 @@ function drawInventory() {
   const slot = 30, gap = 4;
   const totalW = cap * slot + (cap - 1) * gap;
   const x0 = 540 - totalW / 2;
-  const FOOD_TINT = ['#FFC24A', '#8FD3F4', '#F2B98A', '#A5D6A7', '#B59CE0'];
   for (let i = 0; i < cap; i++) {
     const gx = x0 + i * (slot + gap), gy = y - slot / 2;
     const t = S.pool[i];
@@ -6095,6 +7166,7 @@ function drawFloats() {
 }
 
 /* ---------------- V0.95 Mode B：关卡列表 / 结算 UI ---------------- */
+/* S4/T10：i 是「当前页页内索引」0..9（2 列 × 5 行），全局关号 = S.levelPage*10 + i + 1 */
 function levelCellRect(i) {
   const col = i % 2, row = Math.floor(i / 2);
   return {
@@ -6103,6 +7175,14 @@ function levelCellRect(i) {
     w: LEVEL_CARD.w,
     h: LEVEL_CARD.h,
   };
+}
+
+/* S4/T10：分页分页换算 + 进页定位（推荐关所在页） */
+function levelPageCount() { return Math.max(1, Math.ceil(LEVELS.length / LEVEL_PAGE_SIZE)); }
+function levelPageOf(no) { return clamp(Math.floor((clamp(no, 1, LEVEL_COUNT) - 1) / LEVEL_PAGE_SIZE), 0, levelPageCount() - 1); }
+function levelsEnterPage() {
+  S.levelPage = levelPageOf(recommendLevel());
+  S.phase = 'levels';
 }
 
 /* 锁：圆角锁体 + 锁梁（代码绘制，不依赖 emoji） */
@@ -6357,9 +7437,10 @@ function drawHomeCardDaily(b) {
   strokeRR(b.x + 5, b.y + 5, b.w - 10, b.h - 10, 27, 'rgba(179,106,0,0.30)', 2);
 
   drawStopwatch(150, 900);
-  txtOut('每日高峰', 210, 888, 52, '#1A1206', 'left', undefined, 1.5, 'rgba(255,255,255,0.30)');
-  txt('今日最佳 ' + DAILY.best + ' 单', 210, 946, 24, '#583A01', 'left');
-  txt('75 秒 · ' + GOAL_DELIVERED + ' 单金牌', 210, 992, 20, C.goldText, 'left', 'bold');
+  txtOut('无尽挑战', 210, 888, 52, '#1A1206', 'left', undefined, 1.5, 'rgba(255,255,255,0.30)');
+  const ebest = endlessBestScore();
+  txt('历史最高 ' + ebest + ' 分', 210, 946, 24, '#583A01', 'left');
+  txt('30 秒一波 · 漏 3 单结束', 210, 992, 20, C.goldText, 'left', 'bold');
   /* P9 右侧圆钮：只提示可点，不新增热区（整卡仍是热区） */
   ctx.beginPath(); ctx.arc(944, 900, 44, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(90,58,0,0.16)'; ctx.fill();
@@ -6449,33 +7530,8 @@ function drawHome() {
     ctx.fillStyle = C.gold; ctx.fill();
     txt(String(bagTotal()), BTN_HOME_BAG.x + BTN_HOME_BAG.w - 6, BTN_HOME_BAG.y + 10, 22, '#1A1206', 'center', 'bold');
   }
-  /* R10：局前装备（Lv5 起 3 槽）+ 主界面震动开关 */
-  txt('局前装备 · 点击更换', W / 2, 1388, 20, C.dim, 'center', 'normal');
-  for (let i = 0; i < stationSlot(); i++) {
-    const b = equipSlotRect(i);
-    const id = EQUIP[i];
-    if (!id) {
-      ctx.save();
-      ctx.setLineDash([14, 10]);
-      strokeRR(b.x, b.y, b.w, b.h, 22, C.edge, 3);
-      ctx.restore();
-      fillRR(b.x, b.y, b.w, b.h, 22, 'rgba(255,248,225,0.05)');
-      txt('+', b.x + b.w / 2, b.y + b.h / 2 - 4, 50, '#9FB0C6');
-      txt('未装备', b.x + b.w / 2, b.y + b.h - 22, 20, '#9FB0C6', 'center', 'normal');
-      continue;
-    }
-    const stock = stockOf(id);
-    const gray = stock <= 0;
-    fillRR(b.x, b.y, b.w, b.h, 22, gray ? 'rgba(255,248,225,0.05)' : 'rgba(255,248,225,0.14)');
-    strokeRR(b.x, b.y, b.w, b.h, 22, gray ? C.edge : '#FFD24A', 2);
-    drawItemIcon(id, b.x + b.w / 2, b.y + 52, 78, gray);
-    txt((ITEM_DEFS[id] || {}).name || id, b.x + b.w / 2, b.y + b.h - 18, 20, gray ? '#9FB0C6' : C.cream, 'center', 'bold');
-    ctx.beginPath();
-    ctx.arc(b.x + b.w - 22, b.y + 22, 17, 0, Math.PI * 2);
-    ctx.fillStyle = gray ? '#3E4A5C' : C.gold;
-    ctx.fill();
-    txt(String(stock), b.x + b.w - 22, b.y + 22, gray ? 18 : 20, gray ? C.icon : '#1A1206', 'center', 'bold');
-  }
+  /* S7b：局前装备已取消 —— 道具都在背包里，局内点开就用 */
+  txt('道具在背包里 · 局内随时可用', W / 2, 1416, 22, 'rgba(201,212,230,0.55)', 'center', 'normal');
   /* R10-D34：主界面震动开关（与局内同一存储键 xiaochu.vibe） */
   fillRR(BTN_HOME_VIBE.x, BTN_HOME_VIBE.y, BTN_HOME_VIBE.w, BTN_HOME_VIBE.h, 48, C.surface);
   strokeRR(BTN_HOME_VIBE.x, BTN_HOME_VIBE.y, BTN_HOME_VIBE.w, BTN_HOME_VIBE.h, 48, C.surfaceEdge, 2);
@@ -6536,19 +7592,21 @@ function drawIntro() {
   /* C9 本关餐品（仅关卡；每日高峰没有「本关」概念） */
   if (levelMode) {
     txt('本关餐品', W / 2, 1130, 20, 'rgba(201,212,230,0.42)', 'center', 'normal');
-    const names = ['汉堡', '奶茶', '寿司', '披萨', '面'];
-    const kinds = clamp(lv.types != null ? lv.types : TYPES, 1, TYPES); /* 挑食关只亮本关会点的种类 */
+    /* 42 号：配了 dishSet 的关（当前 L1）按实际单品画；旧关仍画前 kinds 个 0–4 */
+    const dishPool = (lv.dishSet && lv.dishSet.length) ? lv.dishSet : null;
+    const kinds = dishPool ? dishPool.length : clamp(lv.types != null ? lv.types : TYPES, 1, TYPES);
     for (let i = 0; i < 5; i++) {
       const x = 186 + i * 144;
-      const on = i < kinds;
+      const type = dishPool ? (dishPool[i] != null ? dishPool[i] : -1) : i;
+      const on = type >= 0 && i < kinds;
       ctx.save();
       if (!on) ctx.globalAlpha = 0.18; /* 变暗 = 本关不会出现（底与图标一起变暗） */
       /* R17-P0A 修订：去掉同色系彩色块，改深色小底（与棋盘格同色 #1C2539），让餐品本身成为主体 */
       fillRR(x, 1170, 96, 96, 22, '#1C2539');
       strokeRR(x, 1170, 96, 96, 22, 'rgba(255,248,225,0.14)', 2);
-      drawFood(i, x + 48, 1170 + 48, 0.72 * 96); /* drawFood 的 size 是像素边长，不是缩放比 */
+      if (type >= 0) drawFood(type, x + 48, 1170 + 48, 0.72 * 96); /* drawFood 的 size 是像素边长，不是缩放比 */
       ctx.restore();
-      txt(names[i], x + 48, 1292, 19, on ? 'rgba(201,212,230,0.50)' : 'rgba(201,212,230,0.22)', 'center', 'normal');
+      txt(type >= 0 ? FOOD_NAMES[type] : '', x + 48, 1292, 19, on ? 'rgba(201,212,230,0.50)' : 'rgba(201,212,230,0.22)', 'center', 'normal');
     }
   }
   /* C10 跳过提示 */
@@ -6558,8 +7616,11 @@ function drawIntro() {
 
 function drawLevelCells() {
   const rec = recommendLevel();
-  for (let i = 0; i < LEVELS.length; i++) {
-    const b = levelCellRect(i);
+  const start = S.levelPage * LEVEL_PAGE_SIZE;
+  for (let k = 0; k < LEVEL_PAGE_SIZE; k++) {
+    const i = start + k;
+    if (i >= LEVELS.length) break;
+    const b = levelCellRect(k);
     const no = i + 1;
     const unlocked = levelUnlocked(no);
     const stars = starsOf(no);
@@ -6618,7 +7679,26 @@ function drawLevelCells() {
   }
 }
 
+/* S4/T10：翻页按钮（底衬 88×88 + 三角箭头；禁用态降透明、点击不响应） */
+function drawPageBtn(btn, dir, enabled) {
+  const cx = btn.x + btn.w / 2, cy = btn.y + btn.h / 2, s = LV_PAGE_BTN;
+  ctx.save();
+  ctx.globalAlpha = enabled ? 1 : 0.28;
+  fillRR(cx - s / 2, cy - s / 2, s, s, 26, 'rgba(255,248,225,0.10)');
+  strokeRR(cx - s / 2, cy - s / 2, s, s, 26, enabled ? 'rgba(255,193,7,0.55)' : 'rgba(201,212,230,0.24)', 2);
+  ctx.fillStyle = enabled ? C.cream : 'rgba(201,212,230,0.55)';
+  ctx.beginPath();
+  ctx.moveTo(cx - dir * 9, cy - 16);
+  ctx.lineTo(cx + dir * 9, cy);
+  ctx.lineTo(cx - dir * 9, cy + 16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawLevels() {
+  /* S4/T10：页码越界兜底（存档未载入 / 关卡数变化时），定位到推荐关所在页 */
+  if (!(S.levelPage >= 0 && S.levelPage < levelPageCount())) S.levelPage = levelPageOf(recommendLevel());
   drawNightBackdrop(SIGNS_LEVELS);
   /* L1 整体压暗 */
   ctx.fillStyle = 'rgba(5,10,18,0.52)';
@@ -6656,6 +7736,12 @@ function drawLevels() {
 
   drawLevelCells();
 
+  /* S4/T10 翻页：页码 + 左右按钮（首页禁左、末页禁右；统计行仍为全局） */
+  const pc = levelPageCount(), pg = S.levelPage;
+  drawPageBtn(BTN_LV_PREV, -1, pg > 0);
+  drawPageBtn(BTN_LV_NEXT, 1, pg < pc - 1);
+  txt((pg + 1) + ' / ' + pc, W / 2, 1302, 34, C.cream, 'center', 'bold');
+
   /* L8 统计行 */
   txt('已通关 ' + cleared + '/' + LEVEL_COUNT + ' · 累计星星 ' + starTotal() + '/' + (LEVEL_COUNT * 3),
     W / 2, 1596, 22, 'rgba(201,212,230,0.70)', 'center', 'normal');
@@ -6680,10 +7766,80 @@ function softPanel(x, y, w, h, r, alpha) {
   fillRR(x, y, w, h, r, 'rgba(6,9,15,' + alpha + ')');
 }
 
+/* S5：每日冲分结算页（不显示星级/通关，只显示分数与奖励） */
+/* S6：无尽挑战结算页（分数 / 波数 / 送达 / 复活） */
+function drawEndlessOver() {
+  ctx.fillStyle = 'rgba(6,11,20,0.94)';
+  ctx.fillRect(-30, -30, W + 60, H + 60);
+  const score = S.endlessScore || 0;
+  const best = S.endlessBest || 0;
+  txt('无尽挑战', W / 2, 360, 56, C.gold);
+  txt(String(score), W / 2, 520, 120, '#FFE082');
+  txt('分', W / 2, 612, 30, 'rgba(255,220,150,0.85)');
+  txt('历史最高 ' + best + ' 分', W / 2, 690, 28, '#FFF0C0');
+  const rows = [
+    '到达第 ' + (S.endlessWave || 1) + ' 波',
+    '送达 ' + (S.endlessDelivered || 0) + ' 单 · 最高连击 ' + (S.maxCombo || 0),
+    '金币 +' + (S.endlessCoin || 0) + (S.endlessCoin >= 200 ? '（单局上限）' : ''),
+  ];
+  for (let i = 0; i < rows.length; i++) txt(rows[i], W / 2, 770 + i * 62, 30, '#FFF0D0');
+  if (S.endlessCanRevive) {
+    fillRR(ENDLESS_REVIVE.x, ENDLESS_REVIVE.y, ENDLESS_REVIVE.w, ENDLESS_REVIVE.h, 26, 'rgba(102,187,106,0.22)');
+    strokeRR(ENDLESS_REVIVE.x, ENDLESS_REVIVE.y, ENDLESS_REVIVE.w, ENDLESS_REVIVE.h, 26, 'rgba(102,187,106,0.85)', 3);
+    txt('复活 · 消耗保温箱 ×1（现有 ' + INV.vault + '）', ENDLESS_REVIVE.x + ENDLESS_REVIVE.w / 2, ENDLESS_REVIVE.y + 60, 30, '#B9F6CA');
+    txt('复活后从第 ' + ((S.endlessWave || 1) + 1) + ' 波继续', W / 2, ENDLESS_REVIVE.y + 120, 22, 'rgba(200,255,210,0.7)');
+  } else {
+    txt(S.revived ? '本局复活已用过' : '保温箱不足，不能复活', W / 2, 1160, 26, 'rgba(255,180,160,0.8)');
+  }
+  fillRR(ENDLESS_HOME.x, ENDLESS_HOME.y, ENDLESS_HOME.w, ENDLESS_HOME.h, 26, 'rgba(255,255,255,0.10)');
+  strokeRR(ENDLESS_HOME.x, ENDLESS_HOME.y, ENDLESS_HOME.w, ENDLESS_HOME.h, 26, 'rgba(255,255,255,0.28)', 2);
+  txt('回主界面', ENDLESS_HOME.x + ENDLESS_HOME.w / 2, ENDLESS_HOME.y + 46, 30, '#FFF0D0');
+}
+
+function drawDailyOver() {
+  /* 结算页压暗整屏（含 HUD 下方的棋盘），避免订单卡/教学条透出 */
+  ctx.fillStyle = 'rgba(6,11,20,0.94)';
+  ctx.fillRect(-30, -30, W + 60, H + 60);
+  const score = S.dailyScore || 0;
+  const board = boardLoad(BOARD_SCORE_KEY);
+  const hist = board.length ? (board[0].score || 0) : 0;
+  txt('每日冲分', W / 2, 330, 56, C.gold);
+  txt(String(score), W / 2, 470, 120, '#FFE082');
+  txt('分', W / 2, 560, 30, 'rgba(255,220,150,0.85)');
+  txt('今日最佳 ' + (S.dailyBest || 0) + ' · 历史最高 ' + hist, W / 2, 640, 26, '#FFF0C0');
+  const fresh = Math.round((S.dailyFresh || 0) * 100);
+  const rows = [
+    '送达 ' + (S.delivered || 0) + ' / ' + DAILY_ORDERS + ' 单',
+    '平均保温 ' + fresh + '%',
+    '特殊块 ' + (S.dailySp || 0) + ' 次 · 最高连锁 ' + (S.dailyCombo || 0),
+    '剩余步数 ' + (S.dailyMovesLeft || 0) + ' 步',
+  ];
+  for (let i = 0; i < rows.length; i++) {
+    txt(rows[i], W / 2, 740 + i * 66, 30, '#FFF0D0');
+  }
+  if (S.dailyReward > 0) {
+    fillRR(W / 2 - 260, 1010, 520, 92, 46, 'rgba(255,193,7,0.16)');
+    strokeRR(W / 2 - 260, 1010, 520, 92, 46, 'rgba(255,193,7,0.55)', 2);
+    txt('奖励 +' + S.dailyReward + ' 金币', W / 2, 1066, 36, C.gold);
+  } else {
+    txt('本档奖励今日已领', W / 2, 1056, 24, 'rgba(255,220,170,0.6)');
+  }
+  const left = dailyRunsLeft();
+  txt(left > 0 ? '今日剩余 ' + left + ' 次' : '今日次数已用完', W / 2, 1170, 24,
+    left > 0 ? 'rgba(255,220,170,0.7)' : '#FF8A80');
+  if (left > 0) drawButton(BTN_RESTART, '再来一局', 'gold');
+  else fillRR(BTN_RESTART.x, BTN_RESTART.y, BTN_RESTART.w, BTN_RESTART.h, 26, 'rgba(120,120,120,0.35)');
+  fillRR(BTN_OVER_HOME.x, BTN_OVER_HOME.y, BTN_OVER_HOME.w, BTN_OVER_HOME.h, 26, 'rgba(255,255,255,0.10)');
+  strokeRR(BTN_OVER_HOME.x, BTN_OVER_HOME.y, BTN_OVER_HOME.w, BTN_OVER_HOME.h, 26, 'rgba(255,255,255,0.28)', 2);
+  txt('回主界面', BTN_OVER_HOME.x + BTN_OVER_HOME.w / 2, BTN_OVER_HOME.y + 60, 32, '#FFF0D0');
+}
+
 function drawOver() {
   ctx.fillStyle = 'rgba(6,11,20,0.88)'; /* R27-P0.6 §8.1#20 */
   ctx.fillRect(-30, -30, W + 60, H + 60);
   if (S.mode === 'level') { drawLevelOver(); return; }
+  if (S.mode === 'daily') { drawDailyOver(); return; }
+  if (S.mode === 'endless') { drawEndlessOver(); return; }
   const stars = S.stars;
   /* 结算标题按星级换 */
   const title = stars >= 3 ? '金牌骑手 · 目标达成'
@@ -6834,7 +7990,7 @@ window.addEventListener('keydown', function (e) {
 /* ==================================================================== *
  * R12：19 局外站点经营 P0（存档 / 升级扣费 / 入口 / 面板 / 任务 / 成就）
  * 平衡红线：Mode A lifeB 恒 0；Mode B lifeB 上限 1.5s；金币倍率封顶 +15%；
- *           第 3 道具槽仅 Lv5 解锁，单局道具次数仍 1 次。
+ *           S7b 起道具条固定 6 件、与槽位无关：Lv5 的实际增量是仓库 2→3 格、产速 10.5→10h。
  * ==================================================================== */
 const STATION_KEY = 'xiaochu.station';
 const TASKS_KEY = 'xiaochu.tasks';
@@ -6846,7 +8002,7 @@ const STATION_BUFF = [
   { lv: 2, coin: 0.02, lifeB: 0.0, slot: 2, task: 0.00, note: '金币 +2%' },
   { lv: 3, coin: 0.02, lifeB: 0.5, slot: 2, task: 0.00, note: '关卡保温 +0.5s' },
   { lv: 4, coin: 0.04, lifeB: 0.5, slot: 2, task: 0.00, note: '金币 +4%' },
-  { lv: 5, coin: 0.04, lifeB: 0.5, slot: 3, task: 0.00, note: '第 3 道具槽' },
+  { lv: 5, coin: 0.04, lifeB: 0.5, slot: 3, task: 0.00, note: '仓库 +1 · 产速 10h/件' },
   { lv: 6, coin: 0.04, lifeB: 1.0, slot: 3, task: 0.00, note: '关卡保温 +1.0s' },
   { lv: 7, coin: 0.06, lifeB: 1.0, slot: 3, task: 0.00, note: '金币 +6%' },
   { lv: 8, coin: 0.06, lifeB: 1.0, slot: 3, task: 0.10, note: '任务金币 +10%' },
@@ -6897,7 +8053,6 @@ function staffTaskPct() { const s = STATION.staff.xy | 0; return s > 0 ? STAFF_D
 function staffFirstPct() { const s = STATION.staff.lz | 0; return s > 0 ? STAFF_DEFS.lz.first[s - 1] : 0; }
 function stationCoinPct() { return Math.min(0.15, stationBuf().coin + staffCoinPct()); }
 function stationTaskPct() { return stationBuf().task + staffTaskPct(); }
-function stationSlot() { return stationBuf().slot; }
 
 function loadStation() {
   /* R15-B4：原地重置（不重新赋值 STATION），避免外部缓存的旧引用失效 */
@@ -6908,6 +8063,8 @@ function loadStation() {
   STATION.poolCapLv = 0; /* v0.98.14：混装池容量升级等级（0..4），旧档默认 0 */
   if (!Array.isArray(STATION.decor)) STATION.decor = [];
   STATION.decor.length = 0;
+  /* 41 §9.1：产线三字段（旧档无 lastTick → 0，首次 tick 设为 now，不补发离线产出） */
+  STATION.lastTick = 0; STATION.stock = 0; STATION.stockId = '';
   let raw = null;
   try { raw = STORE.get(STATION_KEY); } catch (e) { raw = null; }
   if (!raw) {
@@ -6927,6 +8084,11 @@ function loadStation() {
     if (Array.isArray(o.decor)) o.decor.forEach(function (d) {
       if (typeof d === 'string' && STATION.decor.indexOf(d) < 0) STATION.decor.push(d);
     });
+    const lt = Number(o.lastTick);
+    STATION.lastTick = (isFinite(lt) && lt > 0) ? Math.floor(lt) : 0;
+    const sq = Number(o.stock);
+    STATION.stock = (isFinite(sq) && sq >= 0) ? Math.min(prodCap(STATION.lv), Math.floor(sq)) : 0;
+    STATION.stockId = (typeof o.stockId === 'string' && ITEM_IDS.indexOf(o.stockId) >= 0) ? o.stockId : '';
   } catch (e) { /* 坏档已在上方重置为默认 */ }
 }
 function saveStation() {
@@ -6936,6 +8098,85 @@ function saveStation() {
     delete o.poolCapLv;
     STORE.set(STATION_KEY, JSON.stringify(o));
   } catch (e) {}
+}
+
+/* ===== 41 号 T19：站点按时间生产（挂机产出） =====
+ * 红线：金币不买道具；道具唯一来源 = 站点产出 + 签到/广告/任务等小额补充。
+ * 关键防作弊点：dt clamp 到「空仓→满仓」时长，改系统时钟最多拿满仓那一批。 */
+const HOUR_MS = 3600000;
+const STATION_PROD_T = [12, 11.5, 11, 10.5, 10, 9.5, 9, 8.5, 8, 8];   /* 小时/件（41 §5.3） */
+const STATION_PROD_CAP = [2, 2, 2, 2, 3, 3, 3, 3, 3, 4];               /* 仓库容量（41 §5.3） */
+function prodMs(lv) { return STATION_PROD_T[clamp(lv, 1, 10) - 1] * HOUR_MS; }
+function prodCap(lv) { return STATION_PROD_CAP[clamp(lv, 1, 10) - 1]; }
+function stationStock() { return STATION.stock | 0; }
+function stationProdPool() {
+  const out = [];
+  for (let i = 0; i < ITEM_IDS.length; i++) {
+    const d = ITEM_DEFS[ITEM_IDS[i]];
+    if (STATION.lv >= (d.unlock || 1)) out.push({ id: ITEM_IDS[i], w: d.weight });
+  }
+  return out;
+}
+function pickStockId() {
+  const pool = stationProdPool();
+  let total = 0;
+  for (let i = 0; i < pool.length; i++) total += pool[i].w;
+  if (!total) return 'hotbox';
+  let r = Math.random() * total;
+  for (let i = 0; i < pool.length; i++) { r -= pool[i].w; if (r <= 0) return pool[i].id; }
+  return pool[0].id;
+}
+/* 离线结算：进游戏 / 打开站点面板 / 打开背包 / 主界面每帧兜底各跑一次（幂等） */
+function tickStation(now) {
+  now = (now == null) ? Date.now() : now;
+  const T = prodMs(STATION.lv), CAP = prodCap(STATION.lv);
+  if (!(STATION.lastTick > 0)) { STATION.lastTick = now; return 0; }
+  if (stationStock() >= CAP) { STATION.lastTick = now; return 0; }   /* 满仓停产，刷新基准 */
+  const dt = Math.min(Math.max(0, now - STATION.lastTick), T * CAP); /* clamp 防改时钟 */
+  const n = Math.floor(dt / T);
+  if (n <= 0) return 0;
+  const before = stationStock();
+  if (!STATION.stockId) STATION.stockId = pickStockId();
+  STATION.stock = Math.min(CAP, before + n);
+  STATION.lastTick += n * T;
+  if (stationStock() >= CAP) STATION.lastTick = now;    /* 满了不再累积 */
+  if (stationStock() !== before) saveStation();
+  return stationStock() - before;
+}
+/* 收菜：优先收当前批次，背包满则拒收（不转金币）。返回实际收下件数，-1 = 拒收 */
+function stationTake() {
+  const n = stationStock();
+  if (n <= 0) return 0;
+  const id = (ITEM_IDS.indexOf(STATION.stockId) >= 0) ? STATION.stockId : pickStockId();
+  STATION.stockId = id;
+  const before = INV[id] | 0;
+  if (before >= ITEM_MAX) { toast('背包已满，先用几件再来收', '#FFE082'); return -1; }
+  const got = Math.min(n, ITEM_MAX - before);
+  INV[id] = before + got;
+  saveVault();
+  STATION.stock = n - got;
+  STATION.lastTick = Date.now();
+  if (stationStock() <= 0) { STATION.stock = 0; STATION.stockId = pickStockId(); }
+  saveStation();
+  if (got > 0) {
+    toast('本店新到 ' + got + ' 件「' + (ITEM_DEFS[id].name) + '」', '#66BB6A');
+    vibe('light');
+  }
+  return got;
+}
+/* 状态条文案（41 §5.5） */
+function stationProdStatus(now) {
+  now = (now == null) ? Date.now() : now;
+  const lv = STATION.lv, cap = prodCap(lv), T = prodMs(lv), st = stationStock();
+  const id = ITEM_IDS.indexOf(STATION.stockId) >= 0 ? STATION.stockId : pickStockId();
+  const name = (ITEM_DEFS[id] || {}).name || '保温箱';
+  if (st >= cap) return { full: true, id: id, text: '仓库已满 ' + st + '/' + cap + ' · 停产', name: name, cap: cap, stock: st };
+  const left = Math.max(0, T - Math.max(0, now - (STATION.lastTick || now)));
+  const hh = Math.floor(left / HOUR_MS), mm = Math.floor((left % HOUR_MS) / 60000);
+  return {
+    full: false, text: '生产中 ' + st + '/' + cap + ' · 下一件 ' + (hh < 10 ? '0' + hh : hh) + ':' + (mm < 10 ? '0' + mm : mm),
+    id: id, name: name, cap: cap, stock: st,
+  };
 }
 
 function dailyTaskIds(dateStr) {
@@ -7136,6 +8377,7 @@ function stationClaimable() {
   return STATION.lv < 10 && COINS >= STATION_UP[STATION.lv];
 }
 function drawStationEntry() {
+  tickStation();   /* 41 T19：主界面每帧惰性结算（幂等；有产出才落盘） */
   const b = BTN_STATION;
   const next = STATION.lv < 10 ? STATION_CUM[STATION.lv] : STATION_CUM[9];
   const prev = STATION_CUM[STATION.lv - 1];
@@ -7150,7 +8392,7 @@ function drawStationEntry() {
   fillRR(b.x + 116, b.y + 78, pw, 10, 5, C.gold);
   txt('进度 ' + Math.round(p * 100) + '%', b.x + 552, b.y + 88, 18, C.dim, 'left', 'normal');
   txt('进入 ›', b.x + b.w - 42, b.y + 78, 30, C.gold, 'right', 'bold');
-  if (stationClaimable()) {
+  if (stationClaimable() || stationStock() > 0) {
     const r = 12 + Math.sin(frameNow * 5) * 2;
     ctx.beginPath(); ctx.arc(b.x + b.w - 24, b.y + 24, r, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255,210,74,0.9)'; ctx.fill();
@@ -7404,7 +8646,7 @@ function drawStationPanel() {
   fillRR(STATION_CARD.x + 14, STATION_CARD.y + 5, STATION_CARD.w - 28, 3, 1.5, 'rgba(255,255,255,0.14)');
   strokeRR(STATION_CARD.x, STATION_CARD.y, STATION_CARD.w, STATION_CARD.h, 24, 'rgba(255,210,74,0.62)', 2.5);
   txt('Lv.' + STATION.lv + ' · ' + stationName(STATION.lv), 76, 522, 38, C.cream, 'left', 'bold');
-  txt('金币 +' + Math.round(buf.coin * 100) + '% · 关卡保温 +' + buf.lifeB.toFixed(1) + 's · 道具槽 ' + buf.slot, 76, 562, 22, 'rgba(201,212,230,0.8)', 'left', 'normal');
+  txt('金币 +' + Math.round(buf.coin * 100) + '% · 关卡保温 +' + buf.lifeB.toFixed(1) + 's · 仓库 ' + prodCap(STATION.lv) + ' 格 · 产速 ' + STATION_PROD_T[STATION.lv - 1] + 'h/件', 76, 562, 22, 'rgba(201,212,230,0.8)', 'left', 'normal');
   if (STATION.lv < 10) {
     txt('下一级：' + stationName(STATION.lv + 1) + ' · 累计 ' + STATION_CUM[STATION.lv] + ' 金币', 76, 592, 20, 'rgba(201,212,230,0.6)', 'left', 'normal');
     const can = COINS >= STATION_UP[STATION.lv];
@@ -7429,6 +8671,25 @@ function drawStationPanel() {
   else drawStationAchv();
   ctx.restore();
   ctx.fillStyle = 'rgba(5,10,18,0.35)'; ctx.fillRect(0, 1720, W, 200); /* 底部安全区留白 */
+  drawStationProdBar();   /* 41 §5.5：本店在产 + 收菜 */
+}
+
+/* 41 §5.5 站点产出条（放底部安全区上方：场景 150–470 / 等级卡 480–600 / Tab 610–694 已满，顶部无空间） */
+const STATION_PROD_BAR = { x: 40, y: 1728, w: 1000, h: 156 };
+const STATION_TAKE = { x: 800, y: 1762, w: 208, h: 92 };
+function drawStationProdBar() {
+  const b = STATION_PROD_BAR, st = stationProdStatus();
+  fillRR(b.x, b.y, b.w, b.h, 22, st.full ? 'rgba(255,82,82,0.16)' : 'rgba(20,28,42,0.96)');
+  strokeRR(b.x, b.y, b.w, b.h, 22, st.full ? 'rgba(255,82,82,0.62)' : 'rgba(77,208,225,0.5)', 2);
+  txt('本店在产 · ' + st.name + ' · 仓库 ' + st.stock + '/' + st.cap, b.x + 28, b.y + 42, 22, 'rgba(201,212,230,0.72)', 'left', 'normal');
+  txt(st.text, b.x + 28, b.y + 90, 30, st.full ? '#FF8A80' : C.cream, 'left', 'bold');
+  txt('站点 Lv' + STATION.lv + ' · 产速 ' + (prodMs(STATION.lv) / HOUR_MS) + 'h/件 · 升级可提速/扩容',
+    b.x + 28, b.y + 126, 17, 'rgba(201,212,230,0.5)', 'left', 'normal');
+  const cap99 = stockOf(st.id) >= ITEM_MAX;          /* 41 §5.5：库存 99 时收菜按钮禁用 */
+  const can = st.stock > 0 && !cap99;
+  fillRR(STATION_TAKE.x, STATION_TAKE.y, STATION_TAKE.w, STATION_TAKE.h, 20, can ? C.gold : 'rgba(90,104,120,0.6)');
+  txt(can ? '收下 ' + st.stock : (cap99 && st.stock > 0 ? '背包已满' : '暂无产出'),
+    STATION_TAKE.x + STATION_TAKE.w / 2, STATION_TAKE.y + 58, 26, can ? '#1A1206' : '#C9D4E6', 'center', 'bold');
 }
 function drawBackArrow(r) {
   fillRR(r.x, r.y, r.w, r.h, 22, 'rgba(20,28,42,0.9)');
@@ -7441,13 +8702,17 @@ function drawStationUp() {
   const lines = [
     '结算金币 +' + Math.round(stationCoinPct() * 100) + '%（站点 +' + Math.round(buf.coin * 100) + '% · 员工 +' + Math.round(staffCoinPct() * 100) + '%，封顶 15%）',
     'Mode B 订单初始保温 +' + stationBuf().lifeB.toFixed(1) + 's（Mode A 恒 0，平衡红线）',
-    '道具槽 ' + stationSlot() + ' 个 · 单局仍共用 1 次',
+    '背包道具每局不限次数 · 用完为止',
     '任务金币加成 +' + Math.round(stationTaskPct() * 100) + '%（Lv8 + 小雨）',
+    /* v0.99.11（P0-1 后续）：Lv5 的真实收益必须出现在「当前增益」——仓库 +1 格、产速 10h/件 */
+    '仓库 ' + prodCap(STATION.lv) + ' 格（站点 Lv' + STATION.lv + ' · 上限 ' + STATION_PROD_CAP[9] + ' 格）',
+    '产线 ' + STATION_PROD_T[STATION.lv - 1] + 'h/件（站点 Lv' + STATION.lv + ' · 升级可提速）',
     /* v0.98.18：让玩家看得见「升级涨格子」（Lv1–3 14 格 / Lv4–6 16 格 / Lv7–10 18 格） */
     '备餐台 ' + currentPoolCap() + ' 格（站点 Lv' + STATION.lv + ' · 上限 ' + POOL_CAP_MAX + ' 格）'
   ];
   lines.forEach(function (t, i) { txt('· ' + t, 56, 700 + i * 52, 24, 'rgba(201,212,230,0.85)', 'left', 'normal'); });
-  txt('累计投入 ' + STATION_CUM[STATION.lv - 1] + ' / 9200 金币', 40, 1000, 24, 'rgba(201,212,230,0.6)', 'left', 'normal');
+  /* 7 行后 700+6*52=1012，累计投入顺延到 1075 避免压字（行距保持 52，不删行） */
+  txt('累计投入 ' + STATION_CUM[STATION.lv - 1] + ' / 9200 金币', 40, 1075, 24, 'rgba(201,212,230,0.6)', 'left', 'normal');
 }
 function drawStationStaff() {
   ['aq', 'xy', 'lz'].forEach(function (id, i) {
@@ -7500,6 +8765,7 @@ function drawStationAchv() {
 
 function onStationDown(x, y) {
   if (hit(STATION_BACK, x, y)) { S.stationOpen = false; return true; }
+  if (hit(STATION_TAKE, x, y)) { tickStation(); stationTake(); return true; }   /* 41 T19 收菜 */
   const ly = y - 130; /* R23-B：内容区整体下移后的局部坐标 */
   for (let i = 0; i < 4; i++) if (hit({ x: 40 + i * 240, y: 610, w: 240, h: 84 }, x, y)) {
     S.stationTab = i;
@@ -7531,7 +8797,6 @@ function draw() {
   if (S.phase === 'title') {
     if (S.stationOpen) { drawStationPanel(); ctx.restore(); return; }
     drawHome();
-    if (S.equipPick != null) drawEquipPanel();
     if (S.bagOpen) drawBag();
     ctx.restore(); return;
   }
@@ -7562,6 +8827,7 @@ function draw() {
     drawOrderCard(o, i);
   });
   drawOrderBadges(); /* R9a：B2「爆」角标 + 保温箱目标绿边 */
+  drawPreviewTip();  /* T20 听单器：订单区顶部悬浮「接下来两单」 */
   /* R14-B4：预兆期棋盘整体轻晃 ±4px@8Hz（只晃棋盘，不晃 UI） */
   if (S.b4 && S.b4.warnT > 0) {
     ctx.save();
@@ -7572,6 +8838,7 @@ function draw() {
     drawBoard();
   }
   for (let i = 0; i < S.orders.length; i++) if (S.orders[i]) drawB4Warn(i);
+  if (S.mode === 'endless') drawEndlessBanner();
   drawCombo();
   drawInventory();
   drawItemBar(); /* R9a：道具条（§12.4-4） */
@@ -7620,6 +8887,7 @@ function draw() {
   /* 入场过渡画在最上层（§5）：期间 update 早退，局时/订单/连锁全部冻结 */
   if (S.introT > 0 && (S.phase === 'playing' || S.phase === 'resolving')) drawIntro();
   drawTutorial(); /* D38：首局引导最上层，点任意处消失 */
+  drawSetTip(); /* S2 / T05：新套餐教学条（非阻塞，画在说明卡之下） */
   drawCard(); /* R17-2：机制说明卡在最上层 */
 
   ctx.restore();
@@ -7657,6 +8925,11 @@ function onDown(e) {
   const p = pointerPoint(e);
   if (S.stationOpen) { onStationDown(p.x, p.y); return; }
   if (S.card) { closeCard(); return; } /* R17-2：点任意处立即收 */
+  /* S2 / T05：点套餐教学条 = 跳过；只有点在条上才吃掉这次点击，其他区域照常操作 */
+  if (S.setTip) {
+    const r = setTipRect();
+    if (p.x >= r.x && p.x <= r.x + r.w && p.y >= 0 && p.y <= r.y + r.h) { closeSetTip(); return; }
+  }
 
   /* v0.98.22：入场过渡 + 首局教学卡合并成「一次点击全清」，避免新域名首局要连点 4–5 次。
    * 清完后给说明卡 0.8s 缓冲（否则同帧 tryNextCard 立刻弹 a7_refuse，玩家又动不了）。 */
@@ -7675,25 +8948,21 @@ function onDown(e) {
 
   if (S.phase === 'title') {
     /* R12：站点招牌条（热区不与其他元素重叠） */
-    if (hit(BTN_STATION, p.x, p.y)) { S.stationOpen = true; openCard('station'); return; }
-    /* R10：装备面板优先；R11-B9：点背包钮不再被吞，先关装备再开背包 */
-    if (S.equipPick != null) {
-      if (hit(BTN_HOME_BAG, p.x, p.y)) { S.equipPick = null; S.bagOpen = true; S.adT = 0; return; }
-      handleEquipTap(p.x, p.y);
-      return;
-    }
+    if (hit(BTN_STATION, p.x, p.y)) { tickStation(); S.stationOpen = true; openCard('station'); return; }
     /* R9d：背包面板打开时，输入先归面板（关闭按钮 / 三枚动作键 / 点面板外关闭） */
     if (S.bagOpen) { handleBagTap(p.x, p.y); return; }
+
     /* R10-D34：主界面震动开关（与局内同一状态/存储） */
     if (hit(BTN_HOME_VIBE, p.x, p.y)) { toggleVibe(); return; }
-    /* R10：点装备槽 → 打开选择面板 */
-    for (let ei = 0; ei < 2; ei++) {
-      if (hit(equipSlotRect(ei), p.x, p.y)) { S.equipPick = ei; return; }
-    }
-    if (hit(BTN_HOME_BAG, p.x, p.y)) { S.bagOpen = true; S.adT = 0; return; }
+    if (hit(BTN_HOME_BAG, p.x, p.y)) { tickStation(); S.bagOpen = true; S.adT = 0; return; }
     /* 主界面双入口：金卡进 Mode A，青蓝卡进选关；两张卡的热区就是卡矩形本身（规范 §3.5） */
-    if (hit(BTN_HOME_DAILY, p.x, p.y)) { S.mode = 'rush'; startGame(); return; }
-    if (hit(BTN_HOME_LEVELS, p.x, p.y)) { S.phase = 'levels'; return; }
+    if (hit(BTN_HOME_DAILY, p.x, p.y)) {
+      /* S5/T12：入口改「每日冲分」；次数用完置灰不响应 */
+      S.mode = 'endless';
+      startGame();
+      return;
+    }
+    if (hit(BTN_HOME_LEVELS, p.x, p.y)) { levelsEnterPage(); return; }
     if (hit(BTN_HOME_MUTE, p.x, p.y)) {
       if (typeof SFX !== 'undefined' && SFX) setSfxMuted(!SFX.isMuted());
       return;
@@ -7702,8 +8971,14 @@ function onDown(e) {
   }
   if (S.phase === 'levels') {
     if (hit(BTN_LV_BACK_TOP, p.x, p.y) || hit(BTN_LV_BACK_BOT, p.x, p.y)) { S.phase = 'title'; return; }
-    for (let i = 0; i < LEVELS.length; i++) {
-      if (!hit(levelCellRect(i), p.x, p.y)) continue;
+    /* S4/T10：翻页（首页/末页对应方向不响应） */
+    if (hit(BTN_LV_PREV, p.x, p.y)) { if (S.levelPage > 0) S.levelPage--; return; }
+    if (hit(BTN_LV_NEXT, p.x, p.y)) { if (S.levelPage < levelPageCount() - 1) S.levelPage++; return; }
+    const start = S.levelPage * LEVEL_PAGE_SIZE;
+    for (let k = 0; k < LEVEL_PAGE_SIZE; k++) {
+      const i = start + k;
+      if (i >= LEVELS.length) break;
+      if (!hit(levelCellRect(k), p.x, p.y)) continue;
       const no = i + 1;
       if (!levelUnlocked(no)) return; /* 锁定态点了不响应（不改 phase） */
       S.mode = 'level';
@@ -7713,10 +8988,15 @@ function onDown(e) {
     return;
   }
   if (S.phase === 'over') {
+    if (S.mode === 'endless') {
+      if (S.endlessCanRevive && hit(ENDLESS_REVIVE, p.x, p.y)) { reviveEndless(); return; }
+      if (hit(ENDLESS_HOME, p.x, p.y)) { S.phase = 'title'; S.mode = 'rush'; return; }
+      return;
+    }
     if (S.mode === 'level') {
       if (hit(LV_BTN_REPLAY, p.x, p.y)) { startGame(S.level); return; }
       if (starsOf(S.level) >= 1 && S.level < LEVEL_COUNT && hit(LV_BTN_NEXT, p.x, p.y)) { startGame(S.level + 1); return; }
-      if (hit(LV_BTN_BACK, p.x, p.y)) { S.phase = 'levels'; return; }
+      if (hit(LV_BTN_BACK, p.x, p.y)) { levelsEnterPage(); return; }
       return;
     }
     if (hit(BTN_RESTART, p.x, p.y)) startGame();
@@ -7738,9 +9018,7 @@ function onDown(e) {
     const ii = itemHit(p.x, p.y);
     if (ii >= 0) {
       if (S.busy) { toast('等消除结束', '#FFE082'); return; }
-      const eq = S.equip ? S.equip[ii] : (S.items[ii] && S.items[ii].id);
-      if (!eq) { toast('这个槽还没装备道具', '#FFE082'); return; }
-      useItem(eq);
+      useItem(ITEM_IDS[ii]);
       return;
     }
   }
@@ -7850,7 +9128,7 @@ function boot() {
   loadTasks();    /* R12：每日任务（跨天重摇） */
   loadAchv();     /* R12：成就 */
   loadVault();    /* R9d：道具库存（默认 2/2） */
-  loadEquip();    /* R10：局前装备（默认 保温箱/电瓶） */
+  tickStation();  /* 41 T19：进游戏先结算离线产出（旧档无 lastTick → 只设基准，不补发） */
   applySfxMuteFromStore(); /* R8-3：微信端把 STORE 里的静音状态同步给 sfx */
   S.grid = [];
   S.vis = [];
@@ -7870,7 +9148,7 @@ function boot() {
   if (AUTO) startGame();
   else if (MODE === 'level') {
     if (QS.has('level')) startGame(START_LEVEL);
-    else S.phase = 'levels';
+    else levelsEnterPage();
   }
 }
 
