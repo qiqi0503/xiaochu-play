@@ -43,12 +43,12 @@ body{margin:0;padding:22px 18px 60px;background:#0d1120;color:#e6ebf5;font:14px/
   <div class="sub">爆单外卖员 · 里程碑版本的目标 / 按系统分组的内容与进度</div>
   <a class="back" href="index.html">← 回到开发看板</a>
   <div class="rule"><b>口径：</b>只列<b>里程碑版本</b>（V0.95 / V1.0 / V1.1 / V1.2 …）；小版本不单独成卡，归到所属大版本对应<b>系统</b>下。<b>百分比</b> = 该系统在本版本规划内的完成度。<br>新增里程碑：在 <code>_board/versions.json</code> 的 <code>versions</code> 最前面加一条，跑 <code>node _tools/gen_versions.mjs</code>。</div>
-  <div class="stats">版本数 4 · 已发布 3 · 计划中 1 · 更新 2026-12-04 03:36</div>
+  <div class="stats">版本数 4 · 已发布 3 · 计划中 1 · 更新 2026-12-04 08:10</div>
   
   <div class="card s-plan">
     <div class="vhead">
       <span class="vnum">V1.2 内容扩展</span>
-      <span class="vcode">v0.99.8 · S1–S7a 已过 · 27 项 / 73.5 人日</span>
+      <span class="vcode">v0.99.9 · S1–S7b 已过 · 27 项 / 73.5 人日</span>
       <span class="vdate">2026-12-04 起</span>
       <span class="badge plan">未发布</span>
     </div>
@@ -80,9 +80,9 @@ body{margin:0;padding:22px 18px 60px;background:#0d1120;color:#e6ebf5;font:14px/
       </div>
       <div class="sys">
         <div class="syshead">
-          <span class="sysname">道具与站点产线</span><span class="note">（v0.99.8 背包 6 格 + 站点产线 + 12h→8h + 仓库 2→4 已过；S7b 局内去限制 + 4 新件进行中）</span>
-          <span class="bar"><i style="width:70%;background:#ffc45c"></i></span>
-          <span class="pct" style="color:#ffc45c">70%</span>
+          <span class="sysname">道具与站点产线</span><span class="note">（v0.99.8 背包 6 格 + 站点产线 12h→8h + 仓库 2→4；v0.99.9 局内不限次数 + 4 新道具 detour/reroll/preview/headstart）</span>
+          <span class="bar"><i style="width:100%;background:#3fd08a"></i></span>
+          <span class="pct" style="color:#3fd08a">100%</span>
         </div>
         <ul class="vitems"><li><span class="vs">v0.99.8</span>局外单背包展示库存（去掉 2 槽装备）+ 存档迁移</li><li><span class="vs">S7b 进行中</span>局内去限制：删 itemUseLeft 与尖峰锁，有库存就能用</li><li><span class="vs">v0.99.8</span>站点按时间生产（8–12h/件、仓库满停产、clamp 防改时钟）+ Lv1–10 产速曲线</li><li><span class="vs">T23</span>新增 4 件：换条街 / 改派单 / 听单器 / 局前火箭</li></ul>
       </div>
