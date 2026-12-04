@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>爆单外卖员 · V1.2 验收报告</title>
+<style>
+  :root{--bg:#0c1220;--card:#141d2e;--line:#243147;--txt:#e8eef7;--dim:#8b9bb4;--gold:#f5c451;--green:#4ade80;--red:#f87171;--blue:#60a5fa}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font:15px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:40px 28px 64px}
+  .wrap{max-width:980px;margin:0 auto}
+  h1{font-size:26px;letter-spacing:1px}
+  h1 span{color:var(--gold)}
+  .sub{color:var(--dim);font-size:13px;margin:6px 0 26px}
+  h2{font-size:17px;margin:30px 0 12px;padding-left:10px;border-left:3px solid var(--gold)}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-weight:500;font-size:12px;letter-spacing:.5px}
+  td.n{font-variant-numeric:tabular-nums;color:var(--gold);white-space:nowrap}
+  .ok{color:var(--green)} .no{color:var(--red)} .dim{color:var(--dim)}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:4px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .kpi b{display:block;font-size:22px;color:var(--gold);font-variant-numeric:tabular-nums}
+  .kpi span{font-size:12px;color:var(--dim)}
+  .badge{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+  .badge.g{color:var(--green);border-color:#2c6b45;background:#12291c}
+  .badge.r{color:var(--red);border-color:#6b2c2c;background:#2a1414}
+  .badge.y{color:var(--gold);border-color:#6b532c;background:#2a2214}
+  pre{background:#0a1018;border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:12.5px;overflow:auto;color:#c8d6ea;line-height:1.6}
+  .foot{margin-top:32px;color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>爆单外卖员 · <span>V1.2 验收报告</span></h1>
+  <div class="sub">版本 v0.99.11（V1.2 头）· 2026-12-04 08:30 · 提交 sha fca09d6d · 验收人 Lead（自主推进 round 2）</div>
+
+  <h2>一、结论</h2>
+  <div class="box">
+    <p><span class="badge g">门禁全绿</span> 38 套探针连跑两轮 38/38；<span class="badge g">40 关可玩</span> 首通 70.0–89.4 全在带内；<span class="badge g">两种长玩模式</span> 每日冲分 + 无尽挑战已上；<span class="badge g">道具闭环</span> 背包 + 站点产线 + 局内不限次数。</p>
+    <p style="margin-top:10px"><span class="badge y">待 deploy</span> GitHub Pages 推送被网络阻断 6 次（<code>Failed to connect to github.com:443</code>）；<span class="badge y">待真人</span> 三天留存实测需要真人试玩，AI 不能代做。</p>
+    <p style="margin-top:10px" class="dim">一句话：功能面与门禁都到位了，卡的只有「网络」和「真人试玩」两件外部条件。</p>
+  </div>
+
+  <h2>二、关键数字</h2>
+  <div class="grid">
+    <div class="kpi"><b>38/38</b><span>探针全绿（连跑 2 轮）</span></div>
+    <div class="kpi"><b>40</b><span>关卡（老 16 重标 + 新 24）</span></div>
+    <div class="kpi"><b>70.0–89.4%</b><span>40 关首通区间（N=350）</span></div>
+    <div class="kpi"><b>446 KiB</b><span>主包（上限 4 MiB）</span></div>
+  </div>
+
+  <h2>三、S1–S8 交付清单</h2>
+  <div class="box">
+  <table>
+    <tr><th style="width:64px">阶段</th><th>内容</th><th style="width:120px">版本</th><th style="width:72px">状态</th></tr>
+    <tr><td>S1</td><td>订单结构：17 餐品 / 14 套餐 / 订单卡（套餐名 + 配方 + 各自进度）</td><td class="n">v0.99.0</td><td class="ok">已过</td></tr>
+    <tr><td>S2</td><td>老 16 关套餐化 + 首次遇新套餐教学条 + 长名截断 + 探针口径</td><td class="n">v0.99.1–.2</td><td class="ok">已过</td></tr>
+    <tr><td>S3</td><td>L17–L40 共 24 关（机制节拍：单机制 → 双机制 → 跨界 → 三机制 → 峰值 → 回稳 → 终章）</td><td class="n">v0.99.2–.3</td><td class="ok">已过</td></tr>
+    <tr><td>S4</td><td>选关分页 4 页 × 10 关 + 页码 + 翻页 + 自动定位推荐关</td><td class="n">v0.99.4</td><td class="ok">已过</td></tr>
+    <tr><td>S5</td><td>每日冲分：日种子 / 限步 30 / 8 单 / 3 次取最佳 / 三榜隔离 / 金币档位</td><td class="n">v0.99.5</td><td class="ok">已过</td></tr>
+    <tr><td>S6</td><td>无尽挑战：30s 波次 / 6 档难度 / 3 次漏单结束 / 保温箱复活 / 独立榜</td><td class="n">v0.99.6–.7</td><td class="ok">已过</td></tr>
+    <tr><td>S7</td><td>背包 6 件 + 站点按时间产线（12h→8h、仓库 2→4）+ 局内不限次数 + 4 件新道具</td><td class="n">v0.99.8–.9</td><td class="ok">已过</td></tr>
+    <tr><td>S8</td><td>门禁 38 套 + Reviewer 复核（2 P0 + 3 P1 已修）+ 站点增益列表</td><td class="n">v0.99.10–.11</td><td class="ok">已过</td></tr>
+  </table>
+  </div>
+
+  <h2>四、门禁证据（Lead 亲跑，非工程师自报）</h2>
+  <div class="box">
+  <table>
+    <tr><th>项目</th><th>结果</th></tr>
+    <tr><td>全量探针（38 个 <code>*_check.js</code>）</td><td class="ok">GREEN=38 RED=0（连跑两轮）</td></tr>
+    <tr><td>40 关首通（<code>modeb_full --runs 350 --seed 20261204</code>）</td><td>老 16 关 74.3–89.4（带 70–90）· 新 24 关 70.0–89.4（带 69–97）</td></tr>
+    <tr><td>套餐配置校验 C2/C3 + 订单结构 SHAPE</td><td class="ok">全过（无死色 · 配方 ⊆ dishSet · need 恒 3）</td></tr>
+    <tr><td><code>r13_check</code> / <code>r12_station_check</code></td><td class="ok">41/0 · 64/0</td></tr>
+    <tr><td><code>_item_freeuse_check</code> / <code>_bag_station_check</code></td><td class="ok">41 项 · 31 项</td></tr>
+    <tr><td><code>_daily_check</code> / <code>_endless_check</code> / <code>_levels_page_check</code></td><td class="ok">ALL PASS</td></tr>
+    <tr><td>build 自检</td><td class="ok">28/28 · totalBytes 456,861</td></tr>
+    <tr><td>三方一致（VER / sha / 水印）</td><td class="ok">v0.99.11 / fca09d6d / 一致</td></tr>
+  </table>
+  </div>
+
+  <h2>五、Reviewer 复核摘要（v0.99.9 快照）</h2>
+  <div class="box">
+    <p>独立 reviewer 只读复核判「不通过」，两条 P0 已全部修复并回归：</p>
+    <table style="margin-top:8px">
+      <tr><th style="width:60px">级别</th><th>问题</th><th style="width:70px">修复</th></tr>
+      <tr><td class="no">P0</td><td>站点 Lv5 卖点写「道具槽 3」，但 S7b 后道具条与槽位无关 → 花 600 金币买到不存在的槽位</td><td class="ok">v0.99.10</td></tr>
+      <tr><td class="no">P0</td><td>备用电瓶在每日冲分 / 无尽挑战永久不可用（<code>S.time=Infinity</code> 被 <code>time&lt;=10</code> 门控挡死）</td><td class="ok">v0.99.10</td></tr>
+      <tr><td class="dim">P1</td><td>尖峰期文案仍写「道具锁定」（实际已放开）</td><td class="ok">v0.99.10</td></tr>
+      <tr><td class="dim">P1</td><td>门禁不可复现（探针缺 <code>EQUIP_SLOT</code> 等符号直接崩）</td><td class="ok">v0.99.10</td></tr>
+      <tr><td class="dim">P1</td><td><code>special_fx_check</code> flaky + 日志层假绿灯</td><td class="ok">v0.99.10</td></tr>
+    </table>
+  </div>
+
+  <h2>六、未完成 / 阻塞</h2>
+  <div class="box">
+  <table>
+    <tr><th style="width:180px">事项</th><th>状态</th><th>谁能解</th></tr>
+    <tr><td>GitHub Pages 部署</td><td class="no">push 6 次失败（<code>Failed to connect to github.com:443</code>）</td><td>网络恢复即可，本地已 commit（<code>76d4b61</code> / <code>b333889</code>）</td></tr>
+    <tr><td>三天留存实测</td><td class="no">未做</td><td>需真人试玩（AI 不能代替留存）</td></tr>
+    <tr><td>微信真机四项（存档/震动/广告/长按）</td><td class="no">未做</td><td>需真机</td></tr>
+    <tr><td>备案表单（场景 3 图 + 玩法 3 图 + 系统 2）</td><td class="no">未提交</td><td>需老大允许操作其电脑</td></tr>
+  </table>
+  </div>
+
+  <h2>七、本地试玩方式（网络恢复前）</h2>
+  <pre># 本机
+python -m http.server 8000     →  http://127.0.0.1:8000/web/
+# 同一 WiFi 手机
+http://192.168.100.48:8000/web/</pre>
+  <div class="foot">
+    数据来源：`_probe/out_s3_40e.log`（40 关首通整表）· `_probe/*_check.js`（38 套探针）· `build/minigame/BUILD_INFO.json` · 项目台账 `xiaochu-ledger-memory/LEDGER.md`。<br>
+    本报告由 Lead 生成，数字均为实测；未完成项如实列出，不含推测。
+  </div>
+</div>
+</body>
+</html>
